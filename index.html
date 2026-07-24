@@ -1,0 +1,939 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Money Management Dashboard</title>
+<style>
+  /* ---------- Palette tokens (validated dataviz palette) ---------- */
+  :root {
+    color-scheme: light;
+    --page:        #f9f9f7;
+    --surface:     #fcfcfb;
+    --surface-2:   #f2f1ec;
+    --text:        #0b0b0b;
+    --text-2:      #52514e;
+    --muted:       #898781;
+    --grid:        #e1e0d9;
+    --axis:        #c3c2b7;
+    --border:      rgba(11,11,11,0.10);
+    --border-2:    rgba(11,11,11,0.16);
+    --series-1:    #2a78d6;
+    --series-1-fill: rgba(42,120,214,0.14);
+    --fund-1:      #2a78d6; /* blue */
+    --fund-2:      #eb6834; /* orange */
+    --fund-3:      #1baf7a; /* aqua */
+    --good:        #006300;
+    --good-bg:     rgba(12,163,12,0.12);
+    --bad:         #d03b3b;
+    --bad-bg:      rgba(208,59,59,0.12);
+    --warning:     #b9820a;
+    --warning-bg:  rgba(250,178,25,0.16);
+    --accent:      #2a78d6;
+    --shadow:      0 1px 2px rgba(11,11,11,0.06), 0 6px 20px rgba(11,11,11,0.05);
+    --radius:      14px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:where(:not([data-theme="light"])) {
+      color-scheme: dark;
+      --page:      #0d0d0d;
+      --surface:   #1a1a19;
+      --surface-2: #232320;
+      --text:      #ffffff;
+      --text-2:    #c3c2b7;
+      --muted:     #898781;
+      --grid:      #2c2c2a;
+      --axis:      #383835;
+      --border:    rgba(255,255,255,0.10);
+      --border-2:  rgba(255,255,255,0.16);
+      --series-1:  #3987e5;
+      --series-1-fill: rgba(57,135,229,0.18);
+      --fund-1:    #3987e5;
+      --fund-2:    #d95926;
+      --fund-3:    #199e70;
+      --good:      #0ca30c;
+      --good-bg:   rgba(12,163,12,0.16);
+      --bad:       #e66767;
+      --bad-bg:    rgba(230,103,103,0.16);
+      --warning:   #fab219;
+      --warning-bg:rgba(250,178,25,0.16);
+      --accent:    #3987e5;
+      --shadow:    0 1px 2px rgba(0,0,0,0.4), 0 6px 20px rgba(0,0,0,0.35);
+    }
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --page:      #0d0d0d;
+    --surface:   #1a1a19;
+    --surface-2: #232320;
+    --text:      #ffffff;
+    --text-2:    #c3c2b7;
+    --muted:     #898781;
+    --grid:      #2c2c2a;
+    --axis:      #383835;
+    --border:    rgba(255,255,255,0.10);
+    --border-2:  rgba(255,255,255,0.16);
+    --series-1:  #3987e5;
+    --series-1-fill: rgba(57,135,229,0.18);
+    --fund-1:    #3987e5;
+    --fund-2:    #d95926;
+    --fund-3:    #199e70;
+    --good:      #0ca30c;
+    --good-bg:   rgba(12,163,12,0.16);
+    --bad:       #e66767;
+    --bad-bg:    rgba(230,103,103,0.16);
+    --warning:   #fab219;
+    --warning-bg:rgba(250,178,25,0.16);
+    --accent:    #3987e5;
+    --shadow:    0 1px 2px rgba(0,0,0,0.4), 0 6px 20px rgba(0,0,0,0.35);
+  }
+
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background: var(--page);
+    color: var(--text);
+    line-height: 1.45;
+    -webkit-font-smoothing: antialiased;
+  }
+  h1,h2,h3,h4 { margin: 0; font-weight: 650; }
+  a { color: var(--accent); }
+  button { font-family: inherit; }
+  .tnum { font-variant-numeric: tabular-nums; }
+
+  /* ---------- Layout ---------- */
+  .app { max-width: 1120px; margin: 0 auto; padding: 20px 20px 64px; }
+  header.topbar {
+    display: flex; align-items: center; gap: 16px; flex-wrap: wrap;
+    padding: 8px 4px 16px;
+  }
+  .brand { display: flex; align-items: center; gap: 12px; margin-right: auto; }
+  .brand .logo {
+    width: 40px; height: 40px; border-radius: 11px; flex: none;
+    background: linear-gradient(135deg, var(--series-1), var(--fund-3));
+    display: grid; place-items: center; color: #fff; font-size: 20px;
+  }
+  .brand h1 { font-size: 18px; letter-spacing: -0.01em; }
+  .brand .sub { font-size: 12px; color: var(--muted); }
+  .topbar .nw { text-align: right; }
+  .topbar .nw .label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+  .topbar .nw .val { font-size: 22px; font-weight: 700; letter-spacing: -0.02em; }
+  .iconbtn {
+    border: 1px solid var(--border); background: var(--surface); color: var(--text-2);
+    width: 38px; height: 38px; border-radius: 10px; cursor: pointer; font-size: 16px;
+    display: grid; place-items: center;
+  }
+  .iconbtn:hover { border-color: var(--border-2); color: var(--text); }
+
+  nav.tabs { display: flex; gap: 4px; flex-wrap: wrap; border-bottom: 1px solid var(--border); margin-bottom: 22px; }
+  nav.tabs button {
+    border: none; background: none; color: var(--text-2); cursor: pointer;
+    padding: 10px 14px; font-size: 14px; font-weight: 550; border-radius: 9px 9px 0 0;
+    border-bottom: 2px solid transparent; margin-bottom: -1px;
+  }
+  nav.tabs button:hover { color: var(--text); background: var(--surface-2); }
+  nav.tabs button[aria-selected="true"] { color: var(--accent); border-bottom-color: var(--accent); }
+
+  /* ---------- Cards ---------- */
+  .card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 18px; box-shadow: var(--shadow);
+  }
+  .card + .card { margin-top: 16px; }
+  .card h3 { font-size: 15px; }
+  .card .card-head { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+  .card .card-head .spacer { margin-left: auto; }
+  .card .hint { color: var(--muted); font-size: 12.5px; font-weight: 400; }
+  .grid { display: grid; gap: 16px; }
+  @media (min-width: 760px) { .grid.cols-2 { grid-template-columns: 1fr 1fr; } .grid.cols-3 { grid-template-columns: repeat(3,1fr); } }
+
+  /* ---------- Stat tiles ---------- */
+  .tiles { display: grid; gap: 12px; grid-template-columns: repeat(2, 1fr); }
+  @media (min-width: 680px) { .tiles { grid-template-columns: repeat(4, 1fr); } }
+  .tile { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 14px; }
+  .tile .t-label { font-size: 11.5px; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
+  .tile .t-val { font-size: 20px; font-weight: 700; margin-top: 4px; letter-spacing: -0.01em; }
+  .tile .t-sub { font-size: 12px; color: var(--text-2); margin-top: 2px; }
+
+  .delta-up { color: var(--good); }
+  .delta-down { color: var(--bad); }
+  .pill { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 999px; }
+  .pill.up { background: var(--good-bg); color: var(--good); }
+  .pill.down { background: var(--bad-bg); color: var(--bad); }
+  .pill.warn { background: var(--warning-bg); color: var(--warning); }
+  .pill.neutral { background: var(--surface-2); color: var(--text-2); }
+
+  /* ---------- Tables ---------- */
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+  th { font-size: 11.5px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); font-weight: 600; }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  tr:last-child td { border-bottom: none; }
+  tbody tr:hover { background: var(--surface-2); }
+  .swatch { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 7px; vertical-align: baseline; }
+
+  /* ---------- Buttons / inputs ---------- */
+  .btn {
+    border: 1px solid var(--border); background: var(--surface); color: var(--text);
+    padding: 8px 13px; border-radius: 9px; cursor: pointer; font-size: 13.5px; font-weight: 550;
+    display: inline-flex; align-items: center; gap: 6px;
+  }
+  .btn:hover { border-color: var(--border-2); background: var(--surface-2); }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .btn.primary:hover { filter: brightness(1.05); }
+  .btn.danger { color: var(--bad); }
+  .btn.sm { padding: 5px 9px; font-size: 12.5px; border-radius: 8px; }
+  .btn.ghost { border-color: transparent; background: transparent; }
+  .btn.ghost:hover { background: var(--surface-2); }
+  input, select {
+    font-family: inherit; font-size: 14px; color: var(--text); background: var(--surface);
+    border: 1px solid var(--border-2); border-radius: 9px; padding: 8px 10px; width: 100%;
+  }
+  input:focus, select:focus { outline: 2px solid var(--accent); outline-offset: 0; border-color: var(--accent); }
+  input.bal { max-width: 150px; text-align: right; font-variant-numeric: tabular-nums; }
+
+  /* ---------- Progress ---------- */
+  .bar { height: 9px; background: var(--surface-2); border-radius: 999px; overflow: hidden; }
+  .bar > span { display: block; height: 100%; background: var(--accent); border-radius: 999px; }
+  .bar > span.good { background: var(--good); }
+  .bar > span.warn { background: var(--warning); }
+
+  /* ---------- Charts ---------- */
+  .chart { width: 100%; }
+  svg text { fill: var(--muted); }
+  .legend { display: flex; gap: 16px; flex-wrap: wrap; font-size: 13px; margin-top: 8px; }
+  .legend .item { display: inline-flex; align-items: center; gap: 7px; color: var(--text-2); }
+  .legend .dot { width: 11px; height: 11px; border-radius: 3px; flex: none; }
+  .chart-tip {
+    position: absolute; pointer-events: none; background: var(--surface); color: var(--text);
+    border: 1px solid var(--border-2); border-radius: 9px; padding: 7px 10px; font-size: 12.5px;
+    box-shadow: var(--shadow); transform: translate(-50%, -115%); white-space: nowrap; z-index: 5; opacity: 0;
+  }
+  .chart-host { position: relative; }
+  .empty { text-align: center; color: var(--muted); padding: 30px 10px; font-size: 13.5px; }
+  .empty .big { font-size: 26px; margin-bottom: 8px; opacity: .7; }
+
+  /* ---------- Modal ---------- */
+  .modal-back {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.4); display: none;
+    align-items: center; justify-content: center; padding: 20px; z-index: 50;
+  }
+  .modal-back.open { display: flex; }
+  .modal {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 16px;
+    width: 100%; max-width: 440px; box-shadow: var(--shadow); max-height: 90vh; overflow-y: auto;
+  }
+  .modal .m-head { padding: 16px 18px; border-bottom: 1px solid var(--border); font-weight: 650; }
+  .modal .m-body { padding: 16px 18px; display: grid; gap: 12px; }
+  .modal .m-foot { padding: 14px 18px; border-top: 1px solid var(--border); display: flex; gap: 8px; justify-content: flex-end; }
+  .field label { display: block; font-size: 12.5px; color: var(--text-2); margin-bottom: 5px; font-weight: 550; }
+  .field .row2 { display: flex; gap: 10px; }
+  .footer-note { color: var(--muted); font-size: 12px; text-align: center; margin-top: 26px; line-height: 1.6; }
+  .toolbar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .toolbar .spacer { margin-left: auto; }
+  .kbd { font-size: 11px; background: var(--surface-2); border: 1px solid var(--border); border-radius: 5px; padding: 1px 5px; color: var(--text-2); }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo">$</div>
+      <div>
+        <h1>Money Management Dashboard</h1>
+        <div class="sub">Private &middot; offline &middot; your data stays in this browser</div>
+      </div>
+    </div>
+    <div class="nw">
+      <div class="label">Net worth</div>
+      <div class="val tnum" id="nwTop">$0</div>
+    </div>
+    <button class="iconbtn" id="themeBtn" title="Toggle light / dark">◐</button>
+  </header>
+
+  <nav class="tabs" id="tabs" role="tablist">
+    <button role="tab" data-tab="overview" aria-selected="true">Overview</button>
+    <button role="tab" data-tab="accounts" aria-selected="false">Accounts</button>
+    <button role="tab" data-tab="allocation" aria-selected="false">Allocation</button>
+    <button role="tab" data-tab="deployment" aria-selected="false">October Plan</button>
+    <button role="tab" data-tab="subscriptions" aria-selected="false">Subscriptions</button>
+    <button role="tab" data-tab="data" aria-selected="false">Data</button>
+  </nav>
+
+  <main id="view"></main>
+
+  <div class="footer-note">
+    All data is stored locally in your browser (<span class="kbd">localStorage</span>) — nothing is uploaded anywhere.
+    Use <b>Data &rarr; Export</b> regularly to back up. Clearing browser data will erase it.
+  </div>
+</div>
+
+<div class="modal-back" id="modalBack">
+  <div class="modal" role="dialog" aria-modal="true">
+    <div class="m-head" id="modalTitle">Edit</div>
+    <div class="m-body" id="modalBody"></div>
+    <div class="m-foot">
+      <button class="btn" id="modalCancel">Cancel</button>
+      <button class="btn primary" id="modalSave">Save</button>
+    </div>
+  </div>
+</div>
+
+<div class="chart-tip" id="tip"></div>
+
+<script>
+"use strict";
+(function () {
+  // ---------------- Storage ----------------
+  const KEY = "mmd.v1";
+  let uidc = Date.now();
+  const uid = () => "id" + (uidc++).toString(36) + Math.floor(performance.now()).toString(36);
+
+  function seed() {
+    const f1 = "f1", f2 = "f2", f3 = "f3";
+    return {
+      version: 1,
+      settings: { symbol: "$", reminderDays: 7, theme: "auto" },
+      funds: [
+        { id: f1, name: "Fund 1 (rename)", target: 34, color: "var(--fund-1)" },
+        { id: f2, name: "Fund 2 (rename)", target: 33, color: "var(--fund-2)" },
+        { id: f3, name: "Fund 3 (rename)", target: 33, color: "var(--fund-3)" },
+      ],
+      accounts: [
+        { id: uid(), name: "Chase", institution: "Chase", type: "Checking", fundId: f1, liability: false, balance: 0, updated: null },
+        { id: uid(), name: "VIO", institution: "VIO Bank", type: "Savings", fundId: f2, liability: false, balance: 0, updated: null },
+        { id: uid(), name: "Climate First", institution: "Climate First Bank", type: "Checking", fundId: f2, liability: false, balance: 0, updated: null },
+        { id: uid(), name: "Fidelity", institution: "Fidelity", type: "Brokerage", fundId: f3, liability: false, balance: 0, updated: null },
+      ],
+      snapshots: [],
+      deployment: {
+        title: "October Deployment Plan",
+        items: [
+          { id: uid(), label: "Example: move cash into Fund 3", target: 5000, deployed: 0, date: "2026-10-15" },
+          { id: uid(), label: "Example: Fidelity contribution", target: 3000, deployed: 0, date: "2026-10-31" },
+        ],
+      },
+      subscriptions: [
+        { id: uid(), name: "Example — Streaming", amount: 15.49, cycle: "monthly", next: "2026-08-01", category: "Entertainment" },
+        { id: uid(), name: "Example — Cloud storage", amount: 99.0, cycle: "annual", next: "2026-09-12", category: "Software" },
+      ],
+    };
+  }
+
+  let state;
+  try {
+    const raw = localStorage.getItem(KEY);
+    state = raw ? JSON.parse(raw) : seed();
+  } catch (e) { state = seed(); }
+
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} paintTop(); }
+
+  // ---------------- Helpers ----------------
+  const sym = () => (state.settings && state.settings.symbol) || "$";
+  function money(n, dec) {
+    const v = Number(n) || 0;
+    return sym() + v.toLocaleString(undefined, { minimumFractionDigits: dec ? 2 : 0, maximumFractionDigits: dec ? 2 : 0 });
+  }
+  function signedMoney(n) { const v = Number(n) || 0; return (v < 0 ? "-" : "+") + money(Math.abs(v)); }
+  const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  function parseDate(d) { if (!d) return null; const p = String(d).slice(0, 10).split("-"); return new Date(+p[0], +p[1] - 1, +p[2]); }
+  function todayISO() { const d = new Date(); const p = (x) => String(x).padStart(2, "0"); return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate()); }
+  function fmtDate(iso) { const d = parseDate(iso); return d ? d.toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" }) : "—"; }
+  function fmtShort(iso) { const d = parseDate(iso); return d ? d.toLocaleDateString(undefined, { month: "short", day: "numeric" }) : ""; }
+  function daysUntil(iso) { const d = parseDate(iso); if (!d) return null; const t = new Date(); t.setHours(0, 0, 0, 0); return Math.round((d - t) / 86400000); }
+
+  // ---------------- Derived ----------------
+  const assetsTotal = () => state.accounts.filter((a) => !a.liability).reduce((s, a) => s + (+a.balance || 0), 0);
+  const liabTotal = () => state.accounts.filter((a) => a.liability).reduce((s, a) => s + (+a.balance || 0), 0);
+  const netWorth = () => assetsTotal() - liabTotal();
+  function fundById(id) { return state.funds.find((f) => f.id === id); }
+
+  // Monthly-normalized subscription cost
+  const CYCLES = { weekly: 52 / 12, monthly: 1, quarterly: 1 / 3, semiannual: 1 / 6, annual: 1 / 12 };
+  const CYCLE_LABEL = { weekly: "Weekly", monthly: "Monthly", quarterly: "Quarterly", semiannual: "Every 6 mo", annual: "Annual" };
+  const subMonthly = (s) => (+s.amount || 0) * (CYCLES[s.cycle] || 1);
+
+  function paintTop() { document.getElementById("nwTop").textContent = money(netWorth()); }
+
+  // ---------------- Charts ----------------
+  // Line chart of {date, value}
+  function lineChart(points, opts) {
+    opts = opts || {};
+    const W = 720, H = 240, padL = 58, padR = 16, padT = 16, padB = 30;
+    if (!points.length) return '<div class="empty"><div class="big">📈</div>No history yet. Save a weekly snapshot (Overview) to start charting growth.</div>';
+    const xs = points.map((p) => parseDate(p.date).getTime());
+    const ys = points.map((p) => p.value);
+    let minX = Math.min(...xs), maxX = Math.max(...xs);
+    let minY = Math.min(...ys, 0), maxY = Math.max(...ys);
+    if (minY === maxY) { maxY = minY + 1; }
+    const pad = (maxY - minY) * 0.08; maxY += pad;
+    if (maxX === minX) { maxX = minX + 86400000; minX -= 86400000; }
+    const sx = (t) => padL + ((t - minX) / (maxX - minX)) * (W - padL - padR);
+    const sy = (v) => H - padB - ((v - minY) / (maxY - minY)) * (H - padT - padB);
+    // gridlines / y ticks
+    const ticks = 4; let grid = "", yl = "";
+    for (let i = 0; i <= ticks; i++) {
+      const v = minY + ((maxY - minY) * i) / ticks; const y = sy(v);
+      grid += `<line x1="${padL}" y1="${y.toFixed(1)}" x2="${W - padR}" y2="${y.toFixed(1)}" stroke="var(--grid)" stroke-width="1"/>`;
+      yl += `<text x="${padL - 8}" y="${(y + 4).toFixed(1)}" text-anchor="end" font-size="11">${money(v)}</text>`;
+    }
+    // x labels (first, mid, last)
+    let xl = ""; const idxs = points.length <= 3 ? points.map((_, i) => i) : [0, Math.floor(points.length / 2), points.length - 1];
+    idxs.forEach((i) => { const x = sx(xs[i]); xl += `<text x="${x.toFixed(1)}" y="${H - 8}" text-anchor="middle" font-size="11">${esc(fmtShort(points[i].date))}</text>`; });
+    // path + area
+    const line = points.map((p, i) => (i ? "L" : "M") + sx(xs[i]).toFixed(1) + " " + sy(ys[i]).toFixed(1)).join(" ");
+    const zeroY = sy(0);
+    const area = line + ` L${sx(maxX).toFixed(1)} ${zeroY.toFixed(1)} L${sx(minX).toFixed(1)} ${zeroY.toFixed(1)} Z`;
+    let dots = "";
+    points.forEach((p, i) => { dots += `<circle class="pt" data-i="${i}" cx="${sx(xs[i]).toFixed(1)}" cy="${sy(ys[i]).toFixed(1)}" r="3.5" fill="var(--series-1)" stroke="var(--surface)" stroke-width="1.5"/>`; });
+    const data = JSON.stringify(points.map((p, i) => ({ x: sx(xs[i]), y: sy(ys[i]), date: p.date, value: p.value })));
+    return `<div class="chart-host"><svg class="chart nwsvg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet" data-points='${esc(data)}' role="img" aria-label="Net worth over time">
+      ${grid}
+      <path d="${area}" fill="var(--series-1-fill)" stroke="none"/>
+      <path d="${line}" fill="none" stroke="var(--series-1)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+      ${dots}
+      <line class="cross" x1="0" y1="${padT}" x2="0" y2="${H - padB}" stroke="var(--axis)" stroke-width="1" style="opacity:0"/>
+      ${yl}${xl}
+    </svg></div>`;
+  }
+
+  // Donut chart from [{label,value,color}]
+  function donut(items) {
+    const total = items.reduce((s, i) => s + i.value, 0);
+    const S = 180, cx = S / 2, cy = S / 2, r = 68, sw = 26;
+    if (total <= 0) return '<div class="empty"><div class="big">🍩</div>Enter account balances to see your allocation.</div>';
+    let a0 = -Math.PI / 2, arcs = "";
+    items.forEach((it) => {
+      if (it.value <= 0) return;
+      const frac = it.value / total; const a1 = a0 + frac * Math.PI * 2;
+      const large = frac > 0.5 ? 1 : 0;
+      const gap = 0.03; // small surface gap between segments
+      const b0 = a0 + gap / 2, b1 = a1 - gap / 2;
+      const x0 = cx + r * Math.cos(b0), y0 = cy + r * Math.sin(b0);
+      const x1 = cx + r * Math.cos(b1), y1 = cy + r * Math.sin(b1);
+      arcs += `<path d="M${x0.toFixed(2)} ${y0.toFixed(2)} A${r} ${r} 0 ${large} 1 ${x1.toFixed(2)} ${y1.toFixed(2)}" fill="none" stroke="${it.color}" stroke-width="${sw}"><title>${esc(it.label)}: ${money(it.value)} (${Math.round(frac * 100)}%)</title></path>`;
+      a0 = a1;
+    });
+    return `<svg viewBox="0 0 ${S} ${S}" width="180" height="180" role="img" aria-label="Allocation by fund">
+      ${arcs}
+      <text x="${cx}" y="${cy - 4}" text-anchor="middle" font-size="12" fill="var(--muted)">Allocated</text>
+      <text x="${cx}" y="${cy + 16}" text-anchor="middle" font-size="17" font-weight="700" fill="var(--text)">${esc(money(total))}</text>
+    </svg>`;
+  }
+
+  // Horizontal bars from [{label,value}] single hue
+  function hBars(items, fmt) {
+    if (!items.length) return '<div class="empty">Nothing to show yet.</div>';
+    const max = Math.max(...items.map((i) => i.value), 1);
+    return '<div style="display:grid; gap:10px;">' + items.map((i) => `
+      <div>
+        <div style="display:flex; justify-content:space-between; font-size:13px; margin-bottom:4px;">
+          <span style="color:var(--text-2)">${esc(i.label)}</span>
+          <span class="tnum" style="color:var(--text)">${esc(fmt(i.value))}</span>
+        </div>
+        <div class="bar"><span style="width:${(i.value / max * 100).toFixed(1)}%"></span></div>
+      </div>`).join("") + "</div>";
+  }
+
+  // ---------------- Views ----------------
+  const view = document.getElementById("view");
+  let current = "overview";
+
+  const RENDER = {
+    overview: renderOverview,
+    accounts: renderAccounts,
+    allocation: renderAllocation,
+    deployment: renderDeployment,
+    subscriptions: renderSubscriptions,
+    data: renderData,
+  };
+
+  function render() { paintTop(); RENDER[current](); wireLineHover(); }
+
+  function renderOverview() {
+    const nw = netWorth();
+    const snaps = [...state.snapshots].sort((a, b) => parseDate(a.date) - parseDate(b.date));
+    const last = snaps.length ? snaps[snaps.length - 1] : null;
+    const prev = snaps.length > 1 ? snaps[snaps.length - 2] : null;
+    let deltaHtml = '<span class="pill neutral">No prior snapshot</span>';
+    if (prev) {
+      const d = last.value - prev.value; const pct = prev.value ? (d / Math.abs(prev.value)) * 100 : 0;
+      const cls = d >= 0 ? "up" : "down"; const ar = d >= 0 ? "▲" : "▼";
+      deltaHtml = `<span class="pill ${cls}">${ar} ${signedMoney(d)} (${pct >= 0 ? "+" : ""}${pct.toFixed(1)}%)</span> <span class="hint">vs ${esc(fmtShort(prev.date))}</span>`;
+    }
+    const dep = state.deployment.items.reduce((s, i) => ({ t: s.t + (+i.target || 0), d: s.d + (+i.deployed || 0) }), { t: 0, d: 0 });
+    const depPct = dep.t ? Math.min(100, (dep.d / dep.t) * 100) : 0;
+    const subMo = state.subscriptions.reduce((s, x) => s + subMonthly(x), 0);
+    const soon = state.subscriptions.map((s) => daysUntil(s.next)).filter((d) => d != null && d >= 0 && d <= (state.settings.reminderDays || 7)).length;
+
+    const points = snaps.map((s) => ({ date: s.date, value: s.value }));
+
+    view.innerHTML = `
+      <div class="tiles" style="margin-bottom:16px;">
+        <div class="tile"><div class="t-label">Net worth</div><div class="t-val tnum">${money(nw)}</div><div class="t-sub">${last ? "as of " + esc(fmtShort(last.date)) : "no snapshot yet"}</div></div>
+        <div class="tile"><div class="t-label">Assets</div><div class="t-val tnum">${money(assetsTotal())}</div><div class="t-sub">${state.accounts.filter(a=>!a.liability).length} accounts</div></div>
+        <div class="tile"><div class="t-label">Liabilities</div><div class="t-val tnum">${money(liabTotal())}</div><div class="t-sub">${state.accounts.filter(a=>a.liability).length} accounts</div></div>
+        <div class="tile"><div class="t-label">Subscriptions</div><div class="t-val tnum">${money(subMo, true)}<span style="font-size:12px;color:var(--muted)">/mo</span></div><div class="t-sub">${soon ? soon + " renewing soon" : "none due soon"}</div></div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h3>Net worth over time</h3>
+          <div class="spacer"></div>
+          ${deltaHtml}
+          <button class="btn primary sm" data-action="snapshot" title="Capture current net worth as today's data point">＋ Save weekly snapshot</button>
+        </div>
+        ${lineChart(points)}
+      </div>
+
+      <div class="grid cols-2" style="margin-top:16px;">
+        <div class="card">
+          <div class="card-head"><h3>October plan progress</h3><div class="spacer"></div><button class="btn ghost sm" data-action="go" data-arg="deployment">Open →</button></div>
+          <div style="display:flex; justify-content:space-between; font-size:13px; margin-bottom:6px;"><span style="color:var(--text-2)">${money(dep.d)} deployed</span><span class="tnum" style="color:var(--text)">${Math.round(depPct)}%</span></div>
+          <div class="bar"><span class="${depPct>=100?'good':''}" style="width:${depPct.toFixed(1)}%"></span></div>
+          <div class="hint" style="margin-top:8px;">${money(Math.max(0, dep.t - dep.d))} left of ${money(dep.t)} planned</div>
+        </div>
+        <div class="card">
+          <div class="card-head"><h3>Allocation drift</h3><div class="spacer"></div><button class="btn ghost sm" data-action="go" data-arg="allocation">Open →</button></div>
+          ${allocationMini()}
+        </div>
+      </div>
+    `;
+  }
+
+  function allocationMini() {
+    const assigned = state.accounts.filter((a) => !a.liability && a.fundId);
+    const total = assigned.reduce((s, a) => s + (+a.balance || 0), 0);
+    if (total <= 0) return '<div class="hint">Enter balances and assign accounts to funds to track drift.</div>';
+    return '<div style="display:grid; gap:9px;">' + state.funds.map((f) => {
+      const val = assigned.filter((a) => a.fundId === f.id).reduce((s, a) => s + (+a.balance || 0), 0);
+      const actual = total ? (val / total) * 100 : 0; const drift = actual - f.target;
+      const cls = Math.abs(drift) < 2 ? "neutral" : drift > 0 ? "warn" : "down";
+      return `<div style="display:flex; align-items:center; gap:8px; font-size:13px;">
+        <span class="swatch" style="background:${f.color}"></span>
+        <span style="color:var(--text-2); flex:1; overflow:hidden; text-overflow:ellipsis;">${esc(f.name)}</span>
+        <span class="tnum" style="color:var(--text)">${actual.toFixed(0)}%</span>
+        <span class="pill ${cls}" style="min-width:64px; justify-content:center;">${drift >= 0 ? "+" : ""}${drift.toFixed(0)} pt</span>
+      </div>`;
+    }).join("") + "</div>";
+  }
+
+  function renderAccounts() {
+    const rows = state.accounts.map((a) => {
+      const f = fundById(a.fundId);
+      return `<tr>
+        <td><b>${esc(a.name)}</b><div class="hint">${esc(a.institution || "")}</div></td>
+        <td>${esc(a.type)}${a.liability ? ' <span class="pill down" style="padding:0 6px">liability</span>' : ""}</td>
+        <td>${f ? '<span class="swatch" style="background:' + f.color + '"></span>' + esc(f.name) : '<span class="hint">Unassigned</span>'}</td>
+        <td class="num"><input class="bal tnum" type="number" step="0.01" value="${a.balance}" data-action="bal" data-id="${a.id}" aria-label="Balance for ${esc(a.name)}"></td>
+        <td class="hint">${a.updated ? esc(fmtShort(a.updated)) : "—"}</td>
+        <td class="num"><button class="btn sm ghost" data-action="acct-edit" data-id="${a.id}">Edit</button> <button class="btn sm ghost danger" data-action="acct-del" data-id="${a.id}">✕</button></td>
+      </tr>`;
+    }).join("");
+    view.innerHTML = `
+      <div class="card">
+        <div class="card-head">
+          <h3>Accounts</h3><span class="hint">Update balances here each week, then save a snapshot on Overview.</span>
+          <div class="spacer"></div>
+          <button class="btn primary sm" data-action="acct-add">＋ Add account</button>
+        </div>
+        <div class="table-wrap"><table>
+          <thead><tr><th>Account</th><th>Type</th><th>Fund</th><th class="num">Balance</th><th>Updated</th><th></th></tr></thead>
+          <tbody>${rows || '<tr><td colspan="6" class="empty">No accounts yet.</td></tr>'}</tbody>
+          <tfoot><tr><td colspan="3" style="font-weight:650">Net worth</td><td class="num" style="font-weight:700">${money(netWorth())}</td><td colspan="2"></td></tr></tfoot>
+        </table></div>
+      </div>
+      <div class="card"><div class="hint">💡 Editing a balance stamps today's date. Assets minus liabilities = net worth. Use the <b>Fund</b> column to power the Allocation tab.</div></div>
+    `;
+  }
+
+  function renderAllocation() {
+    const assigned = state.accounts.filter((a) => !a.liability && a.fundId);
+    const total = assigned.reduce((s, a) => s + (+a.balance || 0), 0);
+    const targetSum = state.funds.reduce((s, f) => s + (+f.target || 0), 0);
+    const items = state.funds.map((f) => ({ label: f.name, value: assigned.filter((a) => a.fundId === f.id).reduce((s, a) => s + (+a.balance || 0), 0), color: f.color }));
+    const rows = state.funds.map((f) => {
+      const val = items.find((i) => i.label === f.name).value;
+      const actual = total ? (val / total) * 100 : 0; const drift = actual - f.target;
+      const rebal = (f.target / 100) * total - val;
+      const cls = Math.abs(drift) < 2 ? "neutral" : drift > 0 ? "warn" : "down";
+      return `<tr>
+        <td><span class="swatch" style="background:${f.color}"></span>${esc(f.name)}</td>
+        <td class="num tnum">${money(val)}</td>
+        <td class="num tnum">${actual.toFixed(1)}%</td>
+        <td class="num tnum">${f.target}%</td>
+        <td class="num"><span class="pill ${cls}">${drift >= 0 ? "+" : ""}${drift.toFixed(1)} pt</span></td>
+        <td class="num tnum" style="color:${Math.abs(rebal) < 1 ? "var(--muted)" : rebal > 0 ? "var(--good)" : "var(--bad)"}">${rebal >= 0 ? "Add " : "Trim "}${money(Math.abs(rebal))}</td>
+        <td class="num"><button class="btn sm ghost" data-action="fund-edit" data-id="${f.id}">Edit</button></td>
+      </tr>`;
+    }).join("");
+    const unassigned = state.accounts.filter((a) => !a.liability && !a.fundId).reduce((s, a) => s + (+a.balance || 0), 0);
+    view.innerHTML = `
+      <div class="grid cols-2">
+        <div class="card">
+          <div class="card-head"><h3>Current allocation</h3></div>
+          <div style="display:flex; gap:18px; align-items:center; flex-wrap:wrap; justify-content:center;">
+            ${donut(items.filter((i) => i.value > 0))}
+            <div class="legend" style="flex-direction:column; gap:10px;">
+              ${state.funds.map((f) => `<span class="item"><span class="dot" style="background:${f.color}"></span>${esc(f.name)} <span class="hint">&nbsp;target ${f.target}%</span></span>`).join("")}
+            </div>
+          </div>
+          ${unassigned > 0 ? `<div class="hint" style="margin-top:12px;">＋ ${money(unassigned)} in unassigned accounts (not counted above). Assign them on the Accounts tab.</div>` : ""}
+        </div>
+        <div class="card">
+          <div class="card-head"><h3>Target vs actual</h3><div class="spacer"></div><span class="pill ${targetSum === 100 ? "up" : "warn"}">targets sum ${targetSum}%</span></div>
+          <div class="table-wrap"><table>
+            <thead><tr><th>Fund</th><th class="num">Value</th><th class="num">Actual</th><th class="num">Target</th><th class="num">Drift</th><th class="num">Rebalance</th><th></th></tr></thead>
+            <tbody>${rows}</tbody>
+          </table></div>
+        </div>
+      </div>
+      <div class="card"><div class="hint">💡 “Rebalance” shows the dollars to add to (or trim from) each fund to hit your targets, based on ${money(total)} of assigned assets. Rename funds and set targets with <b>Edit</b>.</div></div>
+    `;
+  }
+
+  function renderDeployment() {
+    const items = state.deployment.items;
+    const tot = items.reduce((s, i) => ({ t: s.t + (+i.target || 0), d: s.d + (+i.deployed || 0) }), { t: 0, d: 0 });
+    const pct = tot.t ? Math.min(100, (tot.d / tot.t) * 100) : 0;
+    const rows = items.map((i) => {
+      const p = i.target ? Math.min(100, ((+i.deployed || 0) / i.target) * 100) : 0;
+      const done = p >= 100; const started = (+i.deployed || 0) > 0;
+      const status = done ? '<span class="pill up">✓ Done</span>' : started ? '<span class="pill warn">◐ In progress</span>' : '<span class="pill neutral">○ Planned</span>';
+      return `<tr>
+        <td><b>${esc(i.label)}</b><div class="hint">${esc(fmtDate(i.date))}</div></td>
+        <td style="min-width:150px"><div class="bar"><span class="${done ? "good" : ""}" style="width:${p}%"></span></div></td>
+        <td class="num tnum">${money(i.deployed)} / ${money(i.target)}</td>
+        <td>${status}</td>
+        <td class="num"><button class="btn sm ghost" data-action="dep-edit" data-id="${i.id}">Edit</button> <button class="btn sm ghost danger" data-action="dep-del" data-id="${i.id}">✕</button></td>
+      </tr>`;
+    }).join("");
+    view.innerHTML = `
+      <div class="card">
+        <div class="card-head">
+          <h3 contenteditable="false">${esc(state.deployment.title)}</h3>
+          <div class="spacer"></div>
+          <button class="btn ghost sm" data-action="dep-rename">Rename plan</button>
+          <button class="btn primary sm" data-action="dep-add">＋ Add item</button>
+        </div>
+        <div class="tiles" style="grid-template-columns:repeat(3,1fr); margin-bottom:16px;">
+          <div class="tile"><div class="t-label">Planned</div><div class="t-val tnum">${money(tot.t)}</div></div>
+          <div class="tile"><div class="t-label">Deployed</div><div class="t-val tnum" style="color:var(--good)">${money(tot.d)}</div></div>
+          <div class="tile"><div class="t-label">Remaining</div><div class="t-val tnum">${money(Math.max(0, tot.t - tot.d))}</div></div>
+        </div>
+        <div style="display:flex; justify-content:space-between; font-size:13px; margin-bottom:6px;"><span style="color:var(--text-2)">Overall progress</span><span class="tnum">${Math.round(pct)}%</span></div>
+        <div class="bar" style="height:12px;"><span class="${pct>=100?'good':''}" style="width:${pct}%"></span></div>
+        <div class="table-wrap" style="margin-top:16px;"><table>
+          <thead><tr><th>Item</th><th>Progress</th><th class="num">Deployed / Target</th><th>Status</th><th></th></tr></thead>
+          <tbody>${rows || '<tr><td colspan="5" class="empty">No plan items yet.</td></tr>'}</tbody>
+        </table></div>
+      </div>
+    `;
+  }
+
+  function renderSubscriptions() {
+    const list = [...state.subscriptions].sort((a, b) => (parseDate(a.next) || 0) - (parseDate(b.next) || 0));
+    const rd = state.settings.reminderDays || 7;
+    const monthly = list.reduce((s, x) => s + subMonthly(x), 0);
+    const annual = monthly * 12;
+    const rows = list.map((s) => {
+      const du = daysUntil(s.next);
+      let due = '<span class="hint">—</span>';
+      if (du != null) {
+        if (du < 0) due = '<span class="pill neutral">set new date</span>';
+        else if (du <= rd) due = `<span class="pill warn">in ${du}d</span>`;
+        else due = `<span class="hint">in ${du}d</span>`;
+      }
+      return `<tr>
+        <td><b>${esc(s.name)}</b><div class="hint">${esc(s.category || "")}</div></td>
+        <td class="num tnum">${money(s.amount, true)}</td>
+        <td>${CYCLE_LABEL[s.cycle] || s.cycle}</td>
+        <td class="num tnum">${money(subMonthly(s), true)}</td>
+        <td>${esc(fmtDate(s.next))} ${due}</td>
+        <td class="num"><button class="btn sm ghost" data-action="sub-edit" data-id="${s.id}">Edit</button> <button class="btn sm ghost danger" data-action="sub-del" data-id="${s.id}">✕</button></td>
+      </tr>`;
+    }).join("");
+    // by category
+    const cats = {};
+    list.forEach((s) => { const c = s.category || "Uncategorized"; cats[c] = (cats[c] || 0) + subMonthly(s); });
+    const catItems = Object.keys(cats).map((k) => ({ label: k, value: cats[k] })).sort((a, b) => b.value - a.value);
+
+    view.innerHTML = `
+      <div class="tiles" style="grid-template-columns:repeat(3,1fr); margin-bottom:16px;">
+        <div class="tile"><div class="t-label">Monthly total</div><div class="t-val tnum">${money(monthly, true)}</div></div>
+        <div class="tile"><div class="t-label">Annual total</div><div class="t-val tnum">${money(annual)}</div></div>
+        <div class="tile"><div class="t-label">Active subscriptions</div><div class="t-val tnum">${list.length}</div></div>
+      </div>
+      <div class="card">
+        <div class="card-head">
+          <h3>Recurring charges</h3><span class="hint">Highlighted = renews within ${rd} days.</span>
+          <div class="spacer"></div>
+          <button class="btn sm" data-action="sub-ics" title="Download calendar reminders">📅 Export reminders (.ics)</button>
+          <button class="btn primary sm" data-action="sub-add">＋ Add</button>
+        </div>
+        <div class="table-wrap"><table>
+          <thead><tr><th>Name</th><th class="num">Amount</th><th>Cycle</th><th class="num">Per month</th><th>Next renewal</th><th></th></tr></thead>
+          <tbody>${rows || '<tr><td colspan="6" class="empty">No subscriptions yet.</td></tr>'}</tbody>
+        </table></div>
+      </div>
+      <div class="card">
+        <div class="card-head"><h3>Monthly cost by category</h3></div>
+        ${hBars(catItems, (v) => money(v, true))}
+      </div>
+    `;
+  }
+
+  function renderData() {
+    view.innerHTML = `
+      <div class="grid cols-2">
+        <div class="card">
+          <div class="card-head"><h3>Backup &amp; restore</h3></div>
+          <p class="hint" style="margin-top:0">Your data lives only in this browser. Export a JSON file to back it up or move it to another computer.</p>
+          <div class="toolbar">
+            <button class="btn primary" data-action="export">⬇ Export JSON</button>
+            <button class="btn" data-action="import">⬆ Import JSON</button>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-head"><h3>Settings</h3></div>
+          <div class="field"><label>Currency symbol</label><input id="setSym" value="${esc(sym())}" style="max-width:120px"></div>
+          <div class="field" style="margin-top:12px"><label>Renewal reminder lead time (days)</label><input id="setRd" type="number" min="0" value="${state.settings.reminderDays || 7}" style="max-width:120px"></div>
+          <div class="toolbar" style="margin-top:14px"><button class="btn" data-action="save-settings">Save settings</button></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-head"><h3 style="color:var(--bad)">Danger zone</h3></div>
+        <div class="toolbar">
+          <button class="btn danger" data-action="reset-examples">Clear example rows</button>
+          <button class="btn danger" data-action="reset-all">Erase everything &amp; reseed</button>
+        </div>
+        <div class="hint" style="margin-top:10px">“Clear example rows” removes the sample subscriptions and October items so you can start clean.</div>
+      </div>
+    `;
+  }
+
+  // ---------------- Line chart hover ----------------
+  function wireLineHover() {
+    const svg = view.querySelector(".nwsvg"); if (!svg) return;
+    const pts = JSON.parse(svg.getAttribute("data-points"));
+    const cross = svg.querySelector(".cross"); const tip = document.getElementById("tip");
+    const vb = svg.viewBox.baseVal;
+    function pos(evt) { const r = svg.getBoundingClientRect(); const x = ((evt.clientX - r.left) / r.width) * vb.width; return { x, r }; }
+    svg.addEventListener("mousemove", (e) => {
+      const { x, r } = pos(e); let best = pts[0], bd = Infinity;
+      pts.forEach((p) => { const d = Math.abs(p.x - x); if (d < bd) { bd = d; best = p; } });
+      cross.setAttribute("x1", best.x); cross.setAttribute("x2", best.x); cross.style.opacity = "1";
+      const px = r.left + (best.x / vb.width) * r.width; const py = r.top + (best.y / vb.height) * r.height;
+      tip.innerHTML = `<b>${esc(money(best.value))}</b><br><span style="color:var(--muted)">${esc(fmtDate(best.date))}</span>`;
+      tip.style.left = px + "px"; tip.style.top = py + "px"; tip.style.opacity = "1";
+    });
+    svg.addEventListener("mouseleave", () => { cross.style.opacity = "0"; document.getElementById("tip").style.opacity = "0"; });
+  }
+
+  // ---------------- Modal ----------------
+  const mb = document.getElementById("modalBack");
+  let modalSave = null;
+  function openModal(title, fields, values, onSave) {
+    document.getElementById("modalTitle").textContent = title;
+    const body = document.getElementById("modalBody"); body.innerHTML = "";
+    fields.forEach((f) => {
+      const wrap = document.createElement("div"); wrap.className = "field";
+      const v = values[f.key] != null ? values[f.key] : (f.default != null ? f.default : "");
+      let input;
+      if (f.type === "select") {
+        input = `<select data-k="${f.key}">${f.options.map((o) => `<option value="${esc(o.value)}" ${String(o.value) === String(v) ? "selected" : ""}>${esc(o.label)}</option>`).join("")}</select>`;
+      } else if (f.type === "checkbox") {
+        input = `<label style="display:flex;gap:8px;align-items:center;font-size:14px;color:var(--text)"><input type="checkbox" data-k="${f.key}" ${v ? "checked" : ""} style="width:auto"> ${esc(f.checkLabel || "")}</label>`;
+        wrap.innerHTML = input; body.appendChild(wrap); return;
+      } else {
+        input = `<input type="${f.type || "text"}" data-k="${f.key}" value="${esc(v)}" ${f.step ? 'step="' + f.step + '"' : ""} ${f.min != null ? 'min="' + f.min + '"' : ""}>`;
+      }
+      wrap.innerHTML = `<label>${esc(f.label)}</label>${input}`;
+      body.appendChild(wrap);
+    });
+    modalSave = function () {
+      const out = {};
+      body.querySelectorAll("[data-k]").forEach((el) => {
+        const k = el.getAttribute("data-k");
+        out[k] = el.type === "checkbox" ? el.checked : (el.type === "number" ? (el.value === "" ? 0 : +el.value) : el.value);
+      });
+      onSave(out); closeModal();
+    };
+    mb.classList.add("open");
+    const first = body.querySelector("input,select"); if (first) first.focus();
+  }
+  function closeModal() { mb.classList.remove("open"); modalSave = null; }
+  document.getElementById("modalCancel").onclick = closeModal;
+  document.getElementById("modalSave").onclick = () => modalSave && modalSave();
+  mb.addEventListener("click", (e) => { if (e.target === mb) closeModal(); });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeModal(); if (e.key === "Enter" && mb.classList.contains("open") && e.target.tagName !== "SELECT") { modalSave && modalSave(); } });
+
+  const fundOptions = () => [{ value: "", label: "Unassigned" }].concat(state.funds.map((f) => ({ value: f.id, label: f.name })));
+  const TYPES = ["Checking", "Savings", "Brokerage", "Retirement", "Cash", "HSA", "Credit card", "Loan", "Other"];
+  const typeOptions = TYPES.map((t) => ({ value: t, label: t }));
+
+  // ---------------- Actions ----------------
+  document.body.addEventListener("click", (e) => {
+    const el = e.target.closest("[data-action]"); if (!el) return;
+    const act = el.getAttribute("data-action"); const id = el.getAttribute("data-id"); const arg = el.getAttribute("data-arg");
+
+    if (act === "go") { switchTab(arg); return; }
+    if (act === "snapshot") {
+      const t = todayISO(); const existing = state.snapshots.find((s) => s.date === t);
+      const val = netWorth();
+      if (existing) existing.value = val; else state.snapshots.push({ date: t, value: val });
+      save(); render(); return;
+    }
+
+    // Accounts
+    if (act === "acct-add") {
+      openModal("Add account", [
+        { key: "name", label: "Account name" }, { key: "institution", label: "Institution" },
+        { key: "type", label: "Type", type: "select", options: typeOptions },
+        { key: "fundId", label: "Fund bucket", type: "select", options: fundOptions() },
+        { key: "liability", label: "", type: "checkbox", checkLabel: "This is a liability (subtract from net worth)" },
+        { key: "balance", label: "Current balance", type: "number", step: "0.01", default: 0 },
+      ], {}, (v) => { state.accounts.push({ id: uid(), name: v.name || "Account", institution: v.institution, type: v.type, fundId: v.fundId, liability: v.liability, balance: +v.balance || 0, updated: todayISO() }); save(); render(); });
+      return;
+    }
+    if (act === "acct-edit") {
+      const a = state.accounts.find((x) => x.id === id); if (!a) return;
+      openModal("Edit account", [
+        { key: "name", label: "Account name" }, { key: "institution", label: "Institution" },
+        { key: "type", label: "Type", type: "select", options: typeOptions },
+        { key: "fundId", label: "Fund bucket", type: "select", options: fundOptions() },
+        { key: "liability", label: "", type: "checkbox", checkLabel: "This is a liability (subtract from net worth)" },
+        { key: "balance", label: "Current balance", type: "number", step: "0.01" },
+      ], a, (v) => { Object.assign(a, { name: v.name, institution: v.institution, type: v.type, fundId: v.fundId, liability: v.liability, balance: +v.balance || 0, updated: todayISO() }); save(); render(); });
+      return;
+    }
+    if (act === "acct-del") { const a = state.accounts.find((x) => x.id === id); if (a && confirm("Delete “" + a.name + "”?")) { state.accounts = state.accounts.filter((x) => x.id !== id); save(); render(); } return; }
+
+    // Funds
+    if (act === "fund-edit") {
+      const f = fundById(id); if (!f) return;
+      openModal("Edit fund", [{ key: "name", label: "Fund name" }, { key: "target", label: "Target %", type: "number", step: "0.1", min: 0 }], f, (v) => { f.name = v.name; f.target = +v.target || 0; save(); render(); });
+      return;
+    }
+
+    // Deployment
+    if (act === "dep-add") {
+      openModal("Add plan item", [
+        { key: "label", label: "What are you deploying?" }, { key: "target", label: "Target amount", type: "number", step: "0.01", default: 0 },
+        { key: "deployed", label: "Deployed so far", type: "number", step: "0.01", default: 0 }, { key: "date", label: "Target date", type: "date", default: todayISO() },
+      ], {}, (v) => { state.deployment.items.push({ id: uid(), label: v.label || "Item", target: +v.target || 0, deployed: +v.deployed || 0, date: v.date }); save(); render(); });
+      return;
+    }
+    if (act === "dep-edit") {
+      const i = state.deployment.items.find((x) => x.id === id); if (!i) return;
+      openModal("Edit plan item", [
+        { key: "label", label: "What are you deploying?" }, { key: "target", label: "Target amount", type: "number", step: "0.01" },
+        { key: "deployed", label: "Deployed so far", type: "number", step: "0.01" }, { key: "date", label: "Target date", type: "date" },
+      ], i, (v) => { Object.assign(i, { label: v.label, target: +v.target || 0, deployed: +v.deployed || 0, date: v.date }); save(); render(); });
+      return;
+    }
+    if (act === "dep-del") { const i = state.deployment.items.find((x) => x.id === id); if (i && confirm("Delete this plan item?")) { state.deployment.items = state.deployment.items.filter((x) => x.id !== id); save(); render(); } return; }
+    if (act === "dep-rename") { const n = prompt("Plan title:", state.deployment.title); if (n != null) { state.deployment.title = n; save(); render(); } return; }
+
+    // Subscriptions
+    if (act === "sub-add") {
+      openModal("Add subscription", [
+        { key: "name", label: "Name" }, { key: "amount", label: "Amount", type: "number", step: "0.01", default: 0 },
+        { key: "cycle", label: "Billing cycle", type: "select", options: Object.keys(CYCLE_LABEL).map((k) => ({ value: k, label: CYCLE_LABEL[k] })), default: "monthly" },
+        { key: "next", label: "Next renewal date", type: "date", default: todayISO() }, { key: "category", label: "Category" },
+      ], {}, (v) => { state.subscriptions.push({ id: uid(), name: v.name || "Subscription", amount: +v.amount || 0, cycle: v.cycle, next: v.next, category: v.category }); save(); render(); });
+      return;
+    }
+    if (act === "sub-edit") {
+      const s = state.subscriptions.find((x) => x.id === id); if (!s) return;
+      openModal("Edit subscription", [
+        { key: "name", label: "Name" }, { key: "amount", label: "Amount", type: "number", step: "0.01" },
+        { key: "cycle", label: "Billing cycle", type: "select", options: Object.keys(CYCLE_LABEL).map((k) => ({ value: k, label: CYCLE_LABEL[k] })) },
+        { key: "next", label: "Next renewal date", type: "date" }, { key: "category", label: "Category" },
+      ], s, (v) => { Object.assign(s, { name: v.name, amount: +v.amount || 0, cycle: v.cycle, next: v.next, category: v.category }); save(); render(); });
+      return;
+    }
+    if (act === "sub-del") { const s = state.subscriptions.find((x) => x.id === id); if (s && confirm("Delete “" + s.name + "”?")) { state.subscriptions = state.subscriptions.filter((x) => x.id !== id); save(); render(); } return; }
+    if (act === "sub-ics") { exportICS(); return; }
+
+    // Data
+    if (act === "export") { exportJSON(); return; }
+    if (act === "import") { importJSON(); return; }
+    if (act === "save-settings") {
+      state.settings.symbol = document.getElementById("setSym").value || "$";
+      state.settings.reminderDays = +document.getElementById("setRd").value || 0;
+      save(); render(); return;
+    }
+    if (act === "reset-examples") {
+      if (confirm("Remove the example subscriptions and October plan items?")) {
+        state.subscriptions = state.subscriptions.filter((s) => !/^Example/i.test(s.name));
+        state.deployment.items = state.deployment.items.filter((i) => !/^Example/i.test(i.label));
+        save(); render();
+      }
+      return;
+    }
+    if (act === "reset-all") { if (confirm("Erase ALL data and start over? Export first if unsure.")) { state = seed(); save(); render(); } return; }
+  });
+
+  // Inline balance edit
+  view.addEventListener("change", (e) => {
+    const el = e.target.closest('[data-action="bal"]'); if (!el) return;
+    const a = state.accounts.find((x) => x.id === el.getAttribute("data-id")); if (!a) return;
+    a.balance = +el.value || 0; a.updated = todayISO(); save();
+    if (current === "accounts") { const tf = view.querySelector("tfoot td.num"); if (tf) tf.textContent = money(netWorth()); }
+    paintTop();
+  });
+
+  // ---------------- Export / import ----------------
+  function download(name, text, mime) {
+    const blob = new Blob([text], { type: mime || "text/plain" }); const url = URL.createObjectURL(blob);
+    const a = document.createElement("a"); a.href = url; a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+  function exportJSON() { download("money-dashboard-" + todayISO() + ".json", JSON.stringify(state, null, 2), "application/json"); }
+  function importJSON() {
+    const inp = document.createElement("input"); inp.type = "file"; inp.accept = "application/json,.json";
+    inp.onchange = () => { const file = inp.files[0]; if (!file) return; const r = new FileReader(); r.onload = () => { try { const d = JSON.parse(r.result); if (!d || !Array.isArray(d.accounts)) throw 0; state = d; if (!state.settings) state.settings = { symbol: "$", reminderDays: 7 }; save(); render(); alert("Imported."); } catch (err) { alert("That file couldn't be read as a valid backup."); } }; r.readAsText(file); };
+    inp.click();
+  }
+  function exportICS() {
+    const rrule = { weekly: "FREQ=WEEKLY", monthly: "FREQ=MONTHLY", quarterly: "FREQ=MONTHLY;INTERVAL=3", semiannual: "FREQ=MONTHLY;INTERVAL=6", annual: "FREQ=YEARLY" };
+    const rd = state.settings.reminderDays || 7;
+    let out = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//MoneyManagementDashboard//EN", "CALSCALE:GREGORIAN"];
+    let n = 0;
+    state.subscriptions.forEach((s) => {
+      if (!s.next) return; const dt = String(s.next).replace(/-/g, "");
+      out.push("BEGIN:VEVENT", "UID:" + s.id + "@mmd", "DTSTART;VALUE=DATE:" + dt,
+        "RRULE:" + (rrule[s.cycle] || "FREQ=MONTHLY"),
+        "SUMMARY:Renewal — " + s.name + " (" + money(s.amount, true) + ")",
+        "DESCRIPTION:" + (s.category || "") + " subscription renews.",
+        "BEGIN:VALARM", "TRIGGER:-P" + rd + "D", "ACTION:DISPLAY", "DESCRIPTION:" + s.name + " renews in " + rd + " days", "END:VALARM",
+        "END:VEVENT"); n++;
+    });
+    out.push("END:VCALENDAR");
+    if (!n) { alert("Add a subscription with a renewal date first."); return; }
+    download("subscription-reminders.ics", out.join("\r\n"), "text/calendar");
+  }
+
+  // ---------------- Tabs / theme ----------------
+  function switchTab(name) {
+    current = name;
+    document.querySelectorAll('nav.tabs button').forEach((b) => b.setAttribute("aria-selected", b.getAttribute("data-tab") === name ? "true" : "false"));
+    render(); window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+  document.getElementById("tabs").addEventListener("click", (e) => { const b = e.target.closest("button[data-tab]"); if (b) switchTab(b.getAttribute("data-tab")); });
+
+  function applyTheme() { const t = state.settings.theme || "auto"; if (t === "auto") document.documentElement.removeAttribute("data-theme"); else document.documentElement.setAttribute("data-theme", t); }
+  document.getElementById("themeBtn").addEventListener("click", () => {
+    const order = ["auto", "light", "dark"]; const cur = state.settings.theme || "auto";
+    state.settings.theme = order[(order.indexOf(cur) + 1) % 3]; applyTheme(); save();
+    document.getElementById("themeBtn").title = "Theme: " + state.settings.theme;
+  });
+
+  // ---------------- Boot ----------------
+  applyTheme(); paintTop(); render();
+})();
+</script>
+</body>
+</html>
