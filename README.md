@@ -17,7 +17,7 @@ Hide any module you don't use in **Settings → Modules** — the nav only shows
 
 - **Fully offline by design** — a strict Content-Security-Policy blocks all network traffic; the app makes zero requests.
 - **Optional app lock** — set a passcode in Settings → Security and your data is encrypted at rest (AES-256-GCM, PBKDF2-derived key). Without the passcode — or a JSON backup — the data is unrecoverable, so remember it.
-- **Privacy blur** — one click hides every dollar amount (hover to peek), for screen-sharing.
+- **Privacy mode** — one click replaces every dollar amount with dashes; nothing is revealed on hover, and the real numbers aren't even in the page until you toggle the eye back off.
 - Data lives only in your browser's local storage and in backups you export yourself.
 - Note: when opened as a local file, other local HTML files opened in the same browser can share that storage — enable the app lock for true at-rest protection, or serve the file from a dedicated browser profile.
 

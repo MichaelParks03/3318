@@ -355,9 +355,8 @@
   .lock input { text-align: center; font-size: 18px; letter-spacing: .2em; }
   .lock .err { color: var(--bad); font-size: 13px; min-height: 18px; }
 
-  /* ================= Privacy blur ================= */
-  body.private .money { filter: blur(7px); transition: filter .15s ease; }
-  body.private .money:hover { filter: none; }
+  /* ================= Privacy (amounts masked as dashes; no hover reveal) ================= */
+  body.private input.bal[readonly] { color: var(--text-2); letter-spacing: .08em; }
 
   /* ================= Misc ================= */
   .toolbar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
@@ -738,15 +737,21 @@
 
   // ================= Derived =================
   const sym = () => state.settings.symbol || "$";
+  const priv = () => !!(state && state.settings && state.settings.privacy);
+  const MASK = "––––";
   // All money displays show cents; only chart-axis labels (shortMoney) stay compact.
+  // Privacy mode masks at the source: while the eye is on, real numbers never enter the DOM.
   function money(n) {
+    if (priv()) return '<span class="money">' + esc(sym() + MASK) + "</span>";
     const v = num(n);
     const txt = sym() + Math.abs(v).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     return '<span class="money">' + esc(v < 0 ? "-" + txt : txt) + "</span>";
   }
-  const moneyTxt = (n) => { const v = num(n); const t = sym() + Math.abs(v).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }); return v < 0 ? "-" + t : t; };
+  const moneyTxt = (n) => { if (priv()) return sym() + MASK; const v = num(n); const t = sym() + Math.abs(v).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }); return v < 0 ? "-" + t : t; };
+  const moneyRaw = (n, dec) => { const v = num(n); const t = sym() + Math.abs(v).toLocaleString(undefined, { minimumFractionDigits: dec ? 2 : 0, maximumFractionDigits: dec ? 2 : 0 }); return v < 0 ? "-" + t : t; };
   // Hero variant: cents rendered small and muted (locale-aware split)
   function heroMoney(n) {
+    if (priv()) return '<span class="money">' + esc(sym() + MASK) + "</span>";
     const v = num(n);
     const parts = new Intl.NumberFormat(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }).formatToParts(Math.abs(v));
     let whole = "", frac = "";
@@ -892,6 +897,7 @@
     return out;
   }
   const shortMoney = (v) => {
+    if (priv()) return sym() + "––";
     const a = Math.abs(v);
     if (a >= 1e6) return sym() + (v / 1e6).toFixed(a >= 1e7 ? 0 : 1).replace(/\.0$/, "") + "M";
     if (a >= 1e4) return sym() + Math.round(v / 1e3) + "k";
@@ -937,7 +943,7 @@
     const li = points.length - 1;
     const endX = sx(xs[li]), endY = sy(ys[li]);
     const endLabel = '<text x="' + (endX + 9).toFixed(1) + '" y="' + clamp(endY + 4, padT + 10, H - padB - 4).toFixed(1) + '" font-size="12" font-weight="700" fill="var(--series-1)">' + esc(shortMoney(ys[li])) + "</text>";
-    const data = JSON.stringify(points.map((p, i) => ({ x: +sx(xs[i]).toFixed(1), y: +sy(ys[i]).toFixed(1), date: p.date, value: p.value })));
+    const data = JSON.stringify(points.map((p, i) => ({ x: +sx(xs[i]).toFixed(1), y: +sy(ys[i]).toFixed(1), date: p.date, value: priv() ? 0 : p.value })));
     return '<div class="chart-host"><svg class="chart nwsvg" viewBox="0 0 ' + W + " " + H + '" preserveAspectRatio="xMidYMid meet" data-points=\'' + esc(data) + '\' role="img" aria-label="Net worth over time">' +
       '<defs><linearGradient id="nwfill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="var(--series-1)" stop-opacity="0.22"/><stop offset="100%" stop-color="var(--series-1)" stop-opacity="0.02"/></linearGradient></defs>' +
       grid + goalLine +
@@ -986,7 +992,7 @@
       arcs += '<path class="seg" data-i="' + idx + '" d="M' + x0.toFixed(2) + " " + y0.toFixed(2) + " A" + r + " " + r + " 0 " + large + " 1 " + x1.toFixed(2) + " " + y1.toFixed(2) + '" fill="none" stroke="' + it.color + '" stroke-width="' + sw + '"/>';
       a0 = a1;
     });
-    const segData = esc(JSON.stringify(items.map((i) => ({ label: i.label, value: i.value, pct: Math.round((i.value / total) * 100) }))));
+    const segData = esc(JSON.stringify(items.map((i) => ({ label: i.label, value: priv() ? 0 : i.value, pct: Math.round((i.value / total) * 100) }))));
     return '<svg class="donutsvg" viewBox="0 0 ' + S + " " + S + '" width="216" height="216" role="img" aria-label="Allocation by fund" data-segs=\'' + segData + "'>" +
       arcs +
       '<text class="d-top" x="' + cx + '" y="' + (cy - 6) + '" text-anchor="middle" font-size="12" fill="var(--muted)">Allocated</text>' +
@@ -1146,7 +1152,7 @@
       const days = (parseDate(recent[recent.length - 1].date) - parseDate(recent[0].date)) / 86400000;
       if (days > 0) {
         const perWeek = Math.round(((recent[recent.length - 1].value - recent[0].value) / days) * 7);
-        avgHtml = '<span class="hint">avg <span class="money">' + esc((perWeek >= 0 ? "+" : "-") + sym() + Math.abs(perWeek).toLocaleString()) + "</span>/wk</span>";
+        avgHtml = '<span class="hint">avg <span class="money">' + esc(priv() ? sym() + "––" : (perWeek >= 0 ? "+" : "-") + sym() + Math.abs(perWeek).toLocaleString()) + "</span>/wk</span>";
       }
     }
     const goal = num(state.settings.goalNW);
@@ -1222,14 +1228,14 @@
         '<td><div style="display:flex; align-items:center; gap:10px;">' + acctAvatar(a) + "<div><b>" + esc(a.name) + '</b><div class="hint">' + esc(a.institution || a.type) + "</div></div></div></td>" +
         "<td>" + esc(a.type) + (a.liability ? ' <span class="pill down" style="padding:0 6px">liability</span>' : "") + "</td>" +
         "<td>" + (f ? '<span class="swatch" style="background:' + f.color + '"></span>' + esc(f.name) : '<span class="hint">—</span>') + "</td>" +
-        '<td class="num"><input class="bal money" type="text" inputmode="decimal" value="' + esc(num(a.balance).toFixed(2)) + '" data-action="bal" data-id="' + esc(a.id) + '" aria-label="Balance for ' + esc(a.name) + '"></td>' +
+        '<td class="num"><input class="bal money" type="text" inputmode="decimal" value="' + (priv() ? MASK : esc(num(a.balance).toFixed(2))) + '"' + (priv() ? " readonly" : "") + ' data-action="bal" data-id="' + esc(a.id) + '" aria-label="Balance for ' + esc(a.name) + '"></td>' +
         '<td class="hint">' + (a.updated ? esc(fmtShort(a.updated)) : "—") + "</td>" +
         '<td class="num"><button class="btn sm ghost" data-action="acct-edit" data-id="' + esc(a.id) + '" title="Edit">' + I("pencil", 13) + '</button><button class="btn sm ghost danger" data-action="acct-del" data-id="' + esc(a.id) + '" title="Delete">' + I("trash", 13) + "</button></td></tr>";
     }).join("");
     const cards = state.accounts.map((a) =>
       '<div class="acct-card"><div class="row1">' + acctAvatar(a) + '<div style="flex:1; min-width:0"><b>' + esc(a.name) + '</b><div class="hint">' + esc(a.type) + (a.liability ? " · liability" : "") + '</div></div>' +
       '<button class="btn sm ghost" data-action="acct-edit" data-id="' + esc(a.id) + '">' + I("pencil", 13) + "</button></div>" +
-      '<input class="bal money" type="text" inputmode="decimal" value="' + esc(num(a.balance).toFixed(2)) + '" data-action="bal" data-id="' + esc(a.id) + '" aria-label="Balance for ' + esc(a.name) + '"></div>'
+      '<input class="bal money" type="text" inputmode="decimal" value="' + (priv() ? MASK : esc(num(a.balance).toFixed(2))) + '"' + (priv() ? " readonly" : "") + ' aria-label="Balance for ' + esc(a.name) + '" data-action="bal" data-id="' + esc(a.id) + '"></div>'
     ).join("");
     return '<div class="card">' +
       '<div class="card-head"><h3>Accounts</h3><span class="hint">Tap a balance to edit — or use the check-in for the weekly pass.</span><div class="spacer"></div>' +
@@ -1912,7 +1918,7 @@
       '<div class="setrow"><span class="lbl"><b>Theme</b></span><select data-action="set-theme"><option value="auto"' + (st.theme === "auto" ? " selected" : "") + '>Auto</option><option value="light"' + (st.theme === "light" ? " selected" : "") + '>Light</option><option value="dark"' + (st.theme === "dark" ? " selected" : "") + ">Dark</option></select></div>" +
       '<div class="setrow"><span class="lbl"><b>Currency symbol</b></span><input data-action="set-sym" value="' + esc(st.symbol) + '" maxlength="3" style="max-width:80px"></div>' +
       '<div class="setrow"><span class="lbl"><b>Renewal reminder lead</b><span class="hint">days before a subscription renews</span></span><input type="number" min="0" max="90" data-action="set-rd" value="' + st.reminderDays + '" style="max-width:80px"></div>' +
-      '<div class="setrow"><span class="lbl"><b>Net worth goal</b><span class="hint">draws a goal line on the chart (0 = off)</span></span><input type="number" min="0" data-action="set-goal" value="' + num(st.goalNW) + '" style="max-width:130px"></div>' +
+      '<div class="setrow"><span class="lbl"><b>Net worth goal</b><span class="hint">draws a goal line on the chart (0 = off)</span></span><input type="number" min="0" data-action="set-goal"' + (priv() ? ' value="" placeholder="hidden" readonly' : ' value="' + num(st.goalNW) + '"') + ' style="max-width:130px"></div>' +
       '<div class="setrow"><span class="lbl"><b>Workout goal</b><span class="hint">days per week</span></span><input type="number" min="1" max="14" data-action="set-wg" value="' + st.workoutGoal + '" style="max-width:80px"></div>' +
       '<div class="setrow"><span class="lbl"><b>Daily macro targets</b><span class="hint">calories / protein / carbs / fat</span></span>' +
       '<div style="display:flex; gap:6px;"><input type="number" min="0" data-action="set-mac" data-arg="cal" value="' + st.macros.cal + '" style="max-width:76px" aria-label="Calories">' +
@@ -1922,7 +1928,7 @@
       "</div>" +
       '<div class="card"><div class="card-head">' + I("home", 16) + '<h3>Modules</h3><span class="hint">Show only what you use — nothing is deleted when hidden.</span></div>' + modRows + "</div>" +
       '<div class="card"><div class="card-head">' + I("shield", 17) + "<h3>Security & privacy</h3></div>" +
-      '<div class="setrow"><span class="lbl"><b>Hide amounts</b><span class="hint">blurs all money on screen (hover to peek) — for screen-sharing</span></span>' +
+      '<div class="setrow"><span class="lbl"><b>Hide amounts</b><span class="hint">replaces every dollar amount with dashes until the eye is turned off — for screen-sharing</span></span>' +
       '<button class="switch ' + (st.privacy ? "on" : "") + '" data-action="privacy-toggle" role="switch" aria-checked="' + !!st.privacy + '"></button></div>' +
       (subtle ?
         '<div class="setrow"><span class="lbl"><b>App lock (passcode)</b><span class="hint">encrypts your data at rest (AES-256). Without the passcode — or a JSON backup — data is unrecoverable.</span></span>' +
@@ -1944,6 +1950,7 @@
 
   // ================= Weekly check-in flow =================
   function openCheckin() {
+    if (priv()) { toast("Amounts are hidden — click the eye to reveal before a check-in", true); return; }
     const accts = state.accounts;
     if (!accts.length) { toast("Add an account first", true); switchMod("money"); nav.sub.money = "accounts"; render(); return; }
     const body = accts.map((a, i) =>
@@ -2089,7 +2096,7 @@
       out.push("BEGIN:VEVENT", "UID:" + String(s.id).replace(/[^A-Za-z0-9_-]/g, "") + "@lifedash", "DTSTAMP:" + stamp,
         "DTSTART;VALUE=DATE:" + s.next.replace(/-/g, ""),
         "RRULE:" + (rrule[s.cycle] || "FREQ=MONTHLY"),
-        "SUMMARY:" + icsEsc("Renewal — " + s.name + " (" + moneyTxt(s.amount) + ")"),
+        "SUMMARY:" + icsEsc("Renewal — " + s.name + " (" + moneyRaw(s.amount, true) + ")"),
         "DESCRIPTION:" + icsEsc((s.category || "Subscription") + " renews."),
         "BEGIN:VALARM", "TRIGGER:-P" + rd + "D", "ACTION:DISPLAY", "DESCRIPTION:" + icsEsc(s.name + " renews in " + rd + " days"), "END:VALARM", "END:VEVENT");
       n++;
@@ -2507,7 +2514,7 @@
     state.settings.theme = order[(order.indexOf(state.settings.theme || "auto") + 1) % 3];
     applyTheme(); save();
   });
-  $("privacyBtn").addEventListener("click", () => { if (!state) return; state.settings.privacy = !state.settings.privacy; applyPrivacy(); save(); });
+  $("privacyBtn").addEventListener("click", () => { if (!state) return; state.settings.privacy = !state.settings.privacy; applyPrivacy(); save(); render(); });
   $("lockNowBtn").addEventListener("click", () => {
     // wait for any in-flight encrypted save, then lock in place — no navigation,
     // so Chrome's strict file:// origin rules never come into play
