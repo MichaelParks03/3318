@@ -1444,6 +1444,9 @@
       else if (key === "DTSTART") { cur.start = parseICSDate(val); cur.allday = isDateOnly; }
       else if (key === "DTEND") cur.end = parseICSDate(val);
       else if (key === "RRULE") cur.rrule = val;
+      else if (key === "UID") cur.uid = val.slice(0, 120);
+      else if (key === "RECURRENCE-ID") { const d = parseICSDate(val); if (d) cur.recurrenceId = isoOf(d); }
+      else if (key === "STATUS" && val.trim().toUpperCase() === "CANCELLED") cur.cancelled = true;
       else if (key === "EXDATE") val.split(",").forEach((v) => { const d = parseICSDate(v); if (d) cur.ex.push(isoOf(d)); });
     }
     return out;
@@ -1454,14 +1457,19 @@
     const winA = new Date(today); winA.setDate(winA.getDate() - 31);
     const winB = new Date(today); winB.setDate(winB.getDate() + 185);
     const out = [];
+    // edited instances of recurring events: suppress the master's original occurrence
+    const overridden = new Set();
+    raw.forEach((ev) => { if (ev.recurrenceId && ev.uid) overridden.add(ev.uid + "|" + ev.recurrenceId); });
     const push = (ev, d) => {
       if (d < winA || d > winB || out.length >= 2000) return;
       const iso = isoOf(d);
       if (ev.ex.includes(iso)) return;
+      if (ev.rrule && ev.uid && overridden.has(ev.uid + "|" + iso)) return; // an edited copy exists
       const durMin = (!ev.allday && ev.end && ev.start) ? Math.max(0, Math.round((ev.end - ev.start) / 60000)) : null;
       out.push({ date: iso, title: ev.title, allday: !!ev.allday, startMin: ev.allday ? null : ev.start.getHours() * 60 + ev.start.getMinutes(), durMin: durMin && durMin <= 1440 ? durMin : durMin ? 1440 : null });
     };
     for (const ev of raw) {
+      if (ev.cancelled) continue;
       if (!ev.rrule) { push(ev, new Date(ev.start.getFullYear(), ev.start.getMonth(), ev.start.getDate())); continue; }
       const R = {}; ev.rrule.split(";").forEach((p) => { const [k, v] = p.split("="); R[k] = v; });
       const freq = R.FREQ, interval = Math.max(1, parseInt(R.INTERVAL || "1", 10));
@@ -1504,7 +1512,12 @@
         }
       } else if (freq === "YEARLY") {
         const d = new Date(start0);
-        while (d <= winB && guard++ < 30) {
+        // birthdays etc. can start decades back — jump near the window when no COUNT limits us
+        if (!count && d.getFullYear() < winA.getFullYear() - 1) {
+          const jump = Math.floor((winA.getFullYear() - 1 - d.getFullYear()) / interval) * interval;
+          if (jump > 0) d.setFullYear(d.getFullYear() + jump);
+        }
+        while (d <= winB && guard++ < 200) {
           made++;
           if (count && made > count) break;
           if (!until || d <= until) push(ev, new Date(d)); else break;
@@ -1595,7 +1608,7 @@
       '<button class="btn primary sm" data-action="cal-import">' + I("upload", 13) + (imported ? " Re-import" : " Import calendar (.ics)") + "</button></div>" +
       '<div class="cal-grid">' + ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((x) => '<div class="cal-dow">' + x + "</div>").join("") + cells + "</div>" +
       (imported ? "" :
-        '<div class="callout">' + I("info", 14) + "<span><b>Bring in your Google Calendar (offline):</b> Google Calendar → ⚙ Settings → <b>Import &amp; export</b> → <b>Export</b> → unzip → import the .ics here. Nothing is uploaded — the file is read on your device. Re-import any time to refresh. Renewals 🔁 and plan dates 🎯 from this dashboard already show automatically.</span></div>") +
+        '<div class="callout">' + I("info", 14) + "<span><b>Bring in your Google Calendar (offline):</b> Google Calendar → ⚙ Settings → <b>Import &amp; export</b> → <b>Export</b> → unzip → import the .ics files here (select them all at once). Nothing is uploaded — the file is read on your device. Re-import any time to refresh. Renewals 🔁 and plan dates 🎯 from this dashboard already show automatically.</span></div>") +
       "</div>" +
       (agAll.length ? '<div class="card"><div class="card-head"><h3>Next 14 days</h3>' +
         (state.income.shiftWage > 0 ? '<span class="hint">shifts show expected pay — set wage in Money → Income</span>' : "") + "</div>" + agendaHtml + "</div>" : "");
@@ -2699,23 +2712,27 @@
     }
     if (act === "cal-today") { nav.calMonth = todayISO().slice(0, 7); render(); return; }
     if (act === "cal-import") {
-      const inp = document.createElement("input"); inp.type = "file"; inp.accept = ".ics,text/calendar";
+      const inp = document.createElement("input"); inp.type = "file"; inp.accept = ".ics,text/calendar"; inp.multiple = true;
       inp.onchange = () => {
-        const file = inp.files[0]; if (!file) return;
-        const r = new FileReader();
-        r.onload = () => {
+        const files = [...inp.files]; if (!files.length) return;
+        Promise.all(files.map((f) => new Promise((res) => {
+          const r = new FileReader();
+          r.onload = () => res({ name: f.name, text: r.result });
+          r.onerror = () => res(null);
+          r.readAsText(f);
+        }))).then((loaded) => {
           try {
-            const raw = parseICS(r.result);
-            if (!raw.length) { toast("No events found in that file — is it a calendar export?", true); return; }
+            let raw = [];
+            loaded.filter(Boolean).forEach((f) => { raw = raw.concat(parseICS(f.text)); });
+            if (!raw.length) { toast("No events found — are these calendar exports?", true); return; }
             const events = expandICS(raw);
             state.calendar.events = events;
             state.calendar.imported = todayISO();
-            state.calendar.sourceName = String(file.name || "").replace(/\.ics$/i, "").slice(0, 60);
+            state.calendar.sourceName = files.length === 1 ? String(files[0].name || "").replace(/\.ics$/i, "").slice(0, 40) : files.length + " calendars";
             save(); render();
-            toast(events.length + " events imported (±6 months window)");
-          } catch (err) { toast("Couldn't read that calendar file", true); }
-        };
-        r.readAsText(file);
+            toast(events.length + " events from " + files.length + " calendar" + (files.length === 1 ? "" : "s") + " (±6 months)");
+          } catch (err) { toast("Couldn't read those calendar files", true); }
+        });
       };
       inp.click();
       return;
