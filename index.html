@@ -541,6 +541,7 @@
       deployment: { title: "October Deployment Plan", items: [] },
       subscriptions: [],
       food: { meals: [], library: [], groceries: [], prep: {}, customFoods: [] },
+      stocks: { holdings: [], linkAccountId: "", history: [] },
       fitness: { workouts: [] },
       habits: { list: [], log: {} },
       goals: [],
@@ -660,6 +661,26 @@
         cal: Math.max(0, num(cf.cal)), p: Math.max(0, num(cf.p)), c: Math.max(0, num(cf.c)), f: Math.max(0, num(cf.f)),
       }));
     }
+    // stocks
+    if (o.stocks && typeof o.stocks === "object") {
+      const st = o.stocks;
+      if (Array.isArray(st.holdings)) s.stocks.holdings = st.holdings.filter((h) => h && typeof h === "object" && clean(h.ticker, 10)).map((h) => ({
+        id: clean(h.id || uid(), 40) || uid(),
+        ticker: clean(h.ticker, 10).toUpperCase(),
+        name: clean(h.name || "", 60),
+        shares: Math.max(0, num(h.shares)),
+        cost: Math.max(0, num(h.cost)),
+        price: Math.max(0, num(h.price)),
+        updated: parseDate(h.updated) ? String(h.updated).slice(0, 10) : null,
+      }));
+      const acctIds = new Set(s.accounts.map((a) => a.id));
+      s.stocks.linkAccountId = acctIds.has(st.linkAccountId) ? st.linkAccountId : "";
+      if (Array.isArray(st.history)) {
+        const byD = {};
+        st.history.forEach((p) => { if (p && parseDate(p.date) && Number.isFinite(+p.value)) byD[String(p.date).slice(0, 10)] = { date: String(p.date).slice(0, 10), value: +p.value }; });
+        s.stocks.history = Object.values(byD).sort((a, b) => a.date < b.date ? -1 : 1);
+      }
+    }
     // fitness
     if (o.fitness && typeof o.fitness === "object" && Array.isArray(o.fitness.workouts)) {
       s.fitness.workouts = o.fitness.workouts.filter((w) => { const ok = w && parseDate(w.date); if (!ok) migrate.dropped++; return ok; }).map((w) => ({
@@ -768,6 +789,15 @@
   const fundById = (id) => state.funds.find((f) => f.id === id);
   const subMonthly = (s) => Math.abs(num(s.amount)) * (CYCLES[s.cycle] || 1);
   const sortedSnaps = () => [...state.snapshots].sort((a, b) => a.date < b.date ? -1 : 1);
+  const stockValue = (h) => num(h.shares) * num(h.price);
+  const portfolioValue = () => state.stocks.holdings.reduce((s, h) => s + stockValue(h), 0);
+  const portfolioCost = () => state.stocks.holdings.reduce((s, h) => s + num(h.shares) * num(h.cost), 0);
+  function syncLinkedAccount() {
+    const id = state.stocks.linkAccountId; if (!id) return;
+    const a = state.accounts.find((x) => x.id === id); if (!a) { state.stocks.linkAccountId = ""; return; }
+    a.balance = Math.round(portfolioValue() * 100) / 100;
+    a.updated = todayISO();
+  }
   function lastSnapAgeDays() {
     const s = sortedSnaps(); if (!s.length) return null;
     return Math.max(0, -daysUntil(s[s.length - 1].date));
@@ -1070,7 +1100,7 @@
   ];
   const SUBTABS = {
     money: [
-      { key: "overview", label: "Overview" }, { key: "accounts", label: "Accounts" },
+      { key: "overview", label: "Overview" }, { key: "accounts", label: "Accounts" }, { key: "stocks", label: "Stocks" },
       { key: "allocation", label: "Allocation" }, { key: "plan", label: "Plan" }, { key: "subs", label: "Subscriptions" },
     ],
     food: [
@@ -1116,6 +1146,7 @@
     let html = subtabsHtml("money");
     if (sub === "overview") html += moneyOverview();
     else if (sub === "accounts") html += moneyAccounts();
+    else if (sub === "stocks") html += moneyStocks();
     else if (sub === "allocation") html += moneyAllocation();
     else if (sub === "plan") html += moneyPlan();
     else if (sub === "subs") html += moneySubs();
@@ -1345,6 +1376,84 @@
       (catItems.length ? '<div class="card"><div class="card-head"><h3>Monthly cost by category</h3></div>' + hBars(catItems, (v) => money(v)) + "</div>" : "");
   }
 
+
+  // ================= Stocks (manual portfolio) =================
+  function moneyStocks() {
+    const hs = [...state.stocks.holdings].sort((a, b) => stockValue(b) - stockValue(a));
+    const mv = portfolioValue(), cost = portfolioCost();
+    const gain = mv - cost;
+    const gainPct = cost > 0 ? (gain / cost) * 100 : 0;
+    const lastUpd = hs.reduce((m, h) => (h.updated && (!m || h.updated > m)) ? h.updated : m, null);
+    const linked = state.accounts.find((a) => a.id === state.stocks.linkAccountId);
+    const shTxt = (n) => priv() ? "––" : (Math.round(num(n) * 10000) / 10000).toLocaleString();
+    const rows = hs.map((h) => {
+      const v = stockValue(h);
+      const g = v - num(h.shares) * num(h.cost);
+      const gp = num(h.cost) > 0 ? (g / (num(h.shares) * num(h.cost))) * 100 : 0;
+      const cls = g >= 0 ? "up" : "down";
+      return '<tr><td><div style="display:flex; align-items:center; gap:10px;">' +
+        '<span class="avatar" style="background: color-mix(in srgb, var(--accent) 14%, var(--surface-2)); color: var(--accent)">' + esc(h.ticker.charAt(0)) + "</span>" +
+        "<div><b>" + esc(h.ticker) + '</b><div class="hint">' + esc(h.name || "") + "</div></div></div></td>" +
+        '<td class="num"><span class="money">' + shTxt(h.shares) + "</span></td>" +
+        '<td class="num">' + money(h.cost) + "</td>" +
+        '<td class="num">' + moneyRawCell(h.price) + '<div class="hint">' + (h.updated ? esc(fmtShort(h.updated)) : "—") + "</div></td>" +
+        '<td class="num">' + money(v) + "</td>" +
+        '<td class="num"><span class="pill ' + cls + '">' + (g >= 0 ? "+" : "-") + (priv() ? sym() + "––" : esc(moneyTxt(Math.abs(g)).replace(/^-/, ""))) + " (" + (gp >= 0 ? "+" : "") + gp.toFixed(1) + "%)</span></td>" +
+        '<td class="num"><button class="btn sm ghost" data-action="stock-edit" data-id="' + esc(h.id) + '">' + I("pencil", 13) + '</button><button class="btn sm ghost danger" data-action="stock-del" data-id="' + esc(h.id) + '">' + I("trash", 13) + "</button></td></tr>";
+    }).join("");
+    const weights = hs.filter((h) => stockValue(h) > 0).slice(0, 8).map((h) => ({ label: h.ticker + (mv > 0 ? " · " + ((stockValue(h) / mv) * 100).toFixed(0) + "%" : ""), value: stockValue(h) }));
+    const linkOpts = '<option value="">Not linked (informational only)</option>' + state.accounts.filter((a) => !a.liability).map((a) =>
+      '<option value="' + esc(a.id) + '"' + (state.stocks.linkAccountId === a.id ? " selected" : "") + ">" + esc(a.name) + "</option>").join("");
+    return '<div class="tiles">' +
+      '<div class="tile"><div class="t-label">Market value</div><div class="t-val">' + money(mv) + '</div><div class="t-sub">' + (lastUpd ? "prices as of " + esc(fmtShort(lastUpd)) : "no prices yet") + "</div></div>" +
+      '<div class="tile"><div class="t-label">Cost basis</div><div class="t-val">' + money(cost) + "</div></div>" +
+      '<div class="tile"><div class="t-label">Total gain / loss</div><div class="t-val" style="color:' + (gain >= 0 ? "var(--good)" : "var(--bad)") + '">' + (gain >= 0 ? "+" : "-") + (priv() ? sym() + MASK : esc(moneyTxt(Math.abs(gain)).replace(/^-/, ""))) + '</div><div class="t-sub">' + (gainPct >= 0 ? "+" : "") + gainPct.toFixed(1) + "% overall</div></div></div>" +
+      '<div class="card"><div class="card-head"><h3>Holdings</h3><span class="hint">Manual by design — update prices like a check-in; nothing is fetched online.</span><div class="spacer"></div>' +
+      (hs.length ? '<button class="btn sm" data-action="stock-prices">' + I("repeat", 13) + " Update prices</button>" : "") +
+      '<button class="btn primary sm" data-action="stock-add">' + I("plus", 13) + " Add holding</button></div>" +
+      (rows ? '<div class="table-wrap"><table><thead><tr><th>Ticker</th><th class="num">Shares</th><th class="num">Avg cost</th><th class="num">Price</th><th class="num">Value</th><th class="num">Gain / loss</th><th></th></tr></thead><tbody>' + rows + "</tbody></table></div>"
+        : '<div class="empty"><div class="big">📊</div><div>Track any position — stocks, ETFs, crypto. Enter shares, what you paid, and the current price.</div><button class="btn primary sm" data-action="stock-add">' + I("plus", 13) + " Add first holding</button></div>") +
+      '<div class="setrow" style="margin-top:10px; border-top:1px solid var(--border); border-bottom:none;"><span class="lbl"><b>Count in net worth</b><span class="hint">links this portfolio to an account — its balance auto-syncs to the market value (avoids double counting)</span></span>' +
+      '<select data-action="stock-link" style="max-width:200px">' + linkOpts + "</select></div>" +
+      (linked ? '<div class="callout">' + I("info", 14) + "<span><b>" + esc(linked.name) + "</b>'s balance now mirrors this portfolio — updating prices updates your net worth.</span></div>" : "") +
+      "</div>" +
+      (state.stocks.history.length >= 2 ? '<div class="card"><div class="card-head"><h3>Portfolio value</h3><span class="hint">one point per price update</span></div>' + lineChart(state.stocks.history, 0) + "</div>" : "") +
+      (weights.length > 1 ? '<div class="card"><div class="card-head"><h3>Position weights</h3></div>' + hBars(weights, (v) => money(v)) + "</div>" : "");
+  }
+  // price cells stay visible in privacy mode (public info); wrap for consistency only
+  function moneyRawCell(n) { return '<span class="tnum">' + esc(moneyRaw(n, true)) + "</span>"; }
+  function openPriceUpdate() {
+    const hs = state.stocks.holdings;
+    if (!hs.length) return;
+    const body = hs.map((h, i) =>
+      '<div class="checkin-row"><span class="nm"><span class="avatar" style="background: color-mix(in srgb, var(--accent) 14%, var(--surface-2)); color: var(--accent)">' + esc(h.ticker.charAt(0)) + "</span><span>" + esc(h.ticker) + ' <span class="hint">per share</span></span></span>' +
+      '<input type="text" inputmode="decimal" data-ci="' + esc(h.id) + '" data-idx="' + i + '" value="' + esc(num(h.price).toFixed(2)) + '"></div>').join("") +
+      '<div class="hint" style="margin-top:2px">' + I("info", 12) + " Enter moves to the next ticker; the last Enter saves and records today's portfolio value.</div>";
+    openCustomModal("Update prices", body, {
+      icon: "chart", saveLabel: "Save prices",
+      onSave: () => {
+        const t = todayISO();
+        const prevPoint = state.stocks.history.filter((p) => p.date !== t).pop();
+        $("modalBody").querySelectorAll("[data-ci]").forEach((inp) => {
+          const h = state.stocks.holdings.find((x) => x.id === inp.getAttribute("data-ci"));
+          if (!h) return;
+          const v = parseFloat(String(inp.value).replace(/[^0-9.\-]/g, ""));
+          if (Number.isFinite(v) && v >= 0) { h.price = Math.round(v * 100) / 100; h.updated = t; }
+        });
+        const mv = Math.round(portfolioValue() * 100) / 100;
+        state.stocks.history = state.stocks.history.filter((p) => p.date !== t);
+        state.stocks.history.push({ date: t, value: mv });
+        state.stocks.history.sort((a, b) => a.date < b.date ? -1 : 1);
+        syncLinkedAccount();
+        save(); render();
+        if (prevPoint) {
+          const d = mv - prevPoint.value;
+          toast("Prices saved — portfolio " + (d >= 0 ? "up " : "down ") + moneyTxt(Math.abs(d)) + " since " + fmtShort(prevPoint.date));
+        } else toast("Prices saved — portfolio " + moneyTxt(mv));
+      },
+    });
+    const first = $("modalBody").querySelector("input"); if (first) { first.focus(); first.select(); }
+  }
 
   // ================= Offline nutrition DB & meal parser =================
   // [names "primary|alias|alias", cal, protein, carbs, fat  (per 100g), unit-weights]
@@ -1953,9 +2062,11 @@
     if (priv()) { toast("Amounts are hidden — click the eye to reveal before a check-in", true); return; }
     const accts = state.accounts;
     if (!accts.length) { toast("Add an account first", true); switchMod("money"); nav.sub.money = "accounts"; render(); return; }
-    const body = accts.map((a, i) =>
-      '<div class="checkin-row"><span class="nm">' + acctAvatar(a) + "<span>" + esc(a.name) + (a.liability ? ' <span class="pill down" style="padding:0 5px">debt</span>' : "") + "</span></span>" +
-      '<input type="text" inputmode="decimal" data-ci="' + esc(a.id) + '" data-idx="' + i + '" value="' + esc(num(a.balance).toFixed(2)) + '"></div>').join("") +
+    const body = accts.map((a, i) => {
+      const isLinked = a.id === state.stocks.linkAccountId;
+      return '<div class="checkin-row"><span class="nm">' + acctAvatar(a) + "<span>" + esc(a.name) + (a.liability ? ' <span class="pill down" style="padding:0 5px">debt</span>' : "") + (isLinked ? ' <span class="pill acc" style="padding:0 6px">stocks</span>' : "") + "</span></span>" +
+      '<input type="text" inputmode="decimal" data-ci="' + esc(a.id) + '" data-idx="' + i + '" value="' + esc(num(a.balance).toFixed(2)) + '"' + (isLinked ? " readonly title=\"Synced from your stock portfolio\"" : "") + "></div>";
+    }).join("") +
       '<div class="hint" style="margin-top:2px">' + I("info", 12) + ' Enter moves to the next account; the last Enter saves everything and snapshots today.</div>';
     openCustomModal("Weekly check-in", body, {
       icon: "spark", saveLabel: "Save & snapshot",
@@ -2302,6 +2413,36 @@
     if (act === "sub-advance") { const s = state.subscriptions.find((x) => x.id === id); if (!s || !s.next) return; s.next = advanceCycle(s.next, s.cycle); save(); render(); toast(s.name + " → next renewal " + fmtShort(s.next)); return; }
     if (act === "sub-ics") { exportICS(); return; }
 
+    // stocks
+    if (act === "stock-add" || act === "stock-edit") {
+      const h = act === "stock-edit" ? state.stocks.holdings.find((x) => x.id === id) : null;
+      if (act === "stock-edit" && !h) return;
+      openModal(h ? "Edit holding" : "Add holding", [
+        { key: "ticker", label: "Ticker / symbol", ph: "e.g. VOO, AAPL, BTC" },
+        { key: "name", label: "Name (optional)", ph: "Vanguard S&P 500" },
+        { key: "shares", label: "Shares / units", type: "number", step: "0.0001", default: 0 },
+        { key: "cost", label: "Average cost per share", type: "number", step: "0.01", default: 0 },
+        { key: "price", label: "Current price per share", type: "number", step: "0.01", default: 0 },
+      ], h || {}, (v) => {
+        const tick = String(v.ticker || "").trim().toUpperCase().slice(0, 10);
+        if (!tick) { toast("Enter a ticker", true); return false; }
+        const data = { ticker: tick, name: String(v.name || "").slice(0, 60), shares: Math.max(0, num(v.shares)), cost: Math.max(0, num(v.cost)), price: Math.max(0, num(v.price)), updated: todayISO() };
+        if (h) Object.assign(h, data);
+        else state.stocks.holdings.push(Object.assign({ id: uid() }, data));
+        syncLinkedAccount(); save(); render();
+      }, { icon: "chart" });
+      return;
+    }
+    if (act === "stock-del") {
+      const h = state.stocks.holdings.find((x) => x.id === id); if (!h) return;
+      openConfirm("Delete " + h.ticker + "?", "The position and its cost basis are removed (portfolio history stays).", "Delete", () => {
+        state.stocks.holdings = state.stocks.holdings.filter((x) => x.id !== id);
+        syncLinkedAccount(); save(); render();
+      });
+      return;
+    }
+    if (act === "stock-prices") { openPriceUpdate(); return; }
+
     // food
     if (act === "food-day") { nav.foodDate = addDaysISO(nav.foodDate, +arg); render(); return; }
     if (act === "meal-add") { openDescribeMeal(); return; }
@@ -2505,6 +2646,12 @@
     else if (act === "set-goal") { state.settings.goalNW = Math.max(0, num(el.value)); el.value = state.settings.goalNW; save(); }
     else if (act === "set-wg") { state.settings.workoutGoal = clamp(Math.round(num(el.value)), 1, 14); el.value = state.settings.workoutGoal; save(); }
     else if (act === "set-mac") { const k = el.getAttribute("data-arg"); state.settings.macros[k] = Math.max(0, Math.round(num(el.value))); el.value = state.settings.macros[k]; save(); }
+    else if (act === "stock-link") {
+      state.stocks.linkAccountId = el.value || "";
+      if (state.stocks.linkAccountId) syncLinkedAccount();
+      save(); render();
+      toast(state.stocks.linkAccountId ? "Linked — that account now mirrors your portfolio" : "Unlinked");
+    }
   });
 
   // header buttons
