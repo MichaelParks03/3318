@@ -295,6 +295,22 @@
   .rangebar button { border: none; background: none; color: var(--text-2); font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: var(--r-full); cursor: pointer; }
   .rangebar button.on { background: var(--surface); color: var(--text); box-shadow: var(--shadow-sm); }
 
+  /* ================= Calendar grid ================= */
+  .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; }
+  .cal-dow { font-size: 11px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); text-align: center; padding: 2px 0 6px; font-weight: 620; }
+  .cal-cell { border: 1px solid var(--border); border-radius: 10px; min-height: 84px; padding: 5px 6px; background: var(--surface); overflow: hidden; }
+  .cal-cell.dim { opacity: .45; }
+  .cal-cell .dnum { font-size: 12px; font-weight: 650; color: var(--text-2); margin-bottom: 3px; }
+  .cal-cell.today { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+  .cal-cell.today .dnum { color: var(--accent); }
+  .cal-ev { font-size: 10.5px; line-height: 1.3; padding: 1.5px 5px; border-radius: 5px; margin-bottom: 2.5px; background: var(--accent-soft); color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .cal-ev.shift { background: var(--good-bg); color: var(--good); font-weight: 600; }
+  .cal-ev.renew { background: var(--warning-bg); color: var(--warning); }
+  .cal-ev.plan { background: color-mix(in srgb, var(--fund-2) 14%, transparent); color: var(--fund-2); }
+  @media (max-width: 640px) { .cal-cell { min-height: 56px; padding: 3px 4px; } .cal-ev { display: none; } .cal-cell .dots { display: flex; gap: 2px; flex-wrap: wrap; } }
+  .cal-cell .dots { display: none; }
+  @media (max-width: 640px) { .cal-cell .dots span { width: 6px; height: 6px; border-radius: 50%; display: inline-block; } }
+
   /* ================= Heatmap ================= */
   .heatmap { display: grid; grid-auto-flow: column; grid-template-rows: repeat(7, 12px); gap: 3px; overflow-x: auto; padding: 4px 2px; }
   .heatcell { width: 12px; height: 12px; border-radius: 3px; background: var(--heat-0); }
@@ -522,7 +538,7 @@
       welcomed: false,
       settings: {
         symbol: "$", reminderDays: 7, theme: "auto", privacy: false, goalNW: 0, range: "all", lockNudgeDismissed: false,
-        modules: { money: true, food: true, fitness: true, habits: true, goals: true },
+        modules: { money: true, calendar: true, food: true, fitness: true, habits: true, goals: true },
         macros: { cal: 2400, p: 180, c: 250, f: 70 },
         workoutGoal: 4,
       },
@@ -542,6 +558,8 @@
       subscriptions: [],
       food: { meals: [], library: [], groceries: [], prep: {}, customFoods: [] },
       stocks: { holdings: [], linkAccountId: "", history: [] },
+      income: { sources: [], shiftKeyword: "shift, work", shiftWage: 0, shiftHours: 8, spendEst: 0 },
+      calendar: { events: [], imported: null, sourceName: "" },
       fitness: { workouts: [] },
       habits: { list: [], log: {} },
       goals: [],
@@ -680,6 +698,30 @@
         st.history.forEach((p) => { if (p && parseDate(p.date) && Number.isFinite(+p.value)) byD[String(p.date).slice(0, 10)] = { date: String(p.date).slice(0, 10), value: +p.value }; });
         s.stocks.history = Object.values(byD).sort((a, b) => a.date < b.date ? -1 : 1);
       }
+    }
+    // income
+    if (o.income && typeof o.income === "object") {
+      const inc = o.income;
+      if (Array.isArray(inc.sources)) s.income.sources = inc.sources.filter((x) => x && typeof x === "object" && clean(x.name, 60)).map((x) => ({
+        id: clean(x.id || uid(), 40) || uid(), name: clean(x.name, 60),
+        per: ["hour", "week", "month", "year", "shift"].includes(x.per) ? x.per : "month",
+        rate: Math.max(0, num(x.rate)), qty: Math.max(0, num(x.qty)),
+      }));
+      s.income.shiftKeyword = clean(inc.shiftKeyword == null ? "shift, work" : inc.shiftKeyword, 120) || "shift, work";
+      s.income.shiftWage = Math.max(0, num(inc.shiftWage));
+      s.income.shiftHours = clamp(num(inc.shiftHours) || 8, 0.5, 24);
+      s.income.spendEst = Math.max(0, num(inc.spendEst));
+    }
+    // calendar
+    if (o.calendar && typeof o.calendar === "object") {
+      const c = o.calendar;
+      if (Array.isArray(c.events)) s.calendar.events = c.events.filter((e) => e && parseDate(e.date) && clean(e.title, 80)).slice(0, 2000).map((e) => ({
+        date: String(e.date).slice(0, 10), title: clean(e.title, 80), allday: !!e.allday,
+        startMin: Number.isFinite(+e.startMin) ? clamp(Math.round(+e.startMin), 0, 1439) : null,
+        durMin: Number.isFinite(+e.durMin) ? clamp(Math.round(+e.durMin), 0, 1440) : null,
+      }));
+      s.calendar.imported = parseDate(c.imported) ? String(c.imported).slice(0, 10) : null;
+      s.calendar.sourceName = clean(c.sourceName || "", 60);
     }
     // fitness
     if (o.fitness && typeof o.fitness === "object" && Array.isArray(o.fitness.workouts)) {
@@ -1093,6 +1135,7 @@
   const MODULES = [
     { key: "home", label: "Home", icon: "home" },
     { key: "money", label: "Money", icon: "wallet" },
+    { key: "calendar", label: "Calendar", icon: "calendar" },
     { key: "food", label: "Food", icon: "food" },
     { key: "fitness", label: "Fitness", icon: "fitness" },
     { key: "habits", label: "Habits", icon: "habit" },
@@ -1100,7 +1143,7 @@
   ];
   const SUBTABS = {
     money: [
-      { key: "overview", label: "Overview" }, { key: "accounts", label: "Accounts" }, { key: "stocks", label: "Stocks" },
+      { key: "overview", label: "Overview" }, { key: "accounts", label: "Accounts" }, { key: "income", label: "Income" }, { key: "stocks", label: "Stocks" },
       { key: "allocation", label: "Allocation" }, { key: "plan", label: "Plan" }, { key: "subs", label: "Subscriptions" },
     ],
     food: [
@@ -1108,7 +1151,7 @@
       { key: "groceries", label: "Groceries" }, { key: "prep", label: "Prep plan" },
     ],
   };
-  let nav = { mod: "home", sub: { money: "overview", food: "meals" }, foodDate: todayISO() };
+  let nav = { mod: "home", sub: { money: "overview", food: "meals" }, foodDate: todayISO(), calMonth: todayISO().slice(0, 7) };
 
   function paintNav() {
     const en = state.settings.modules;
@@ -1126,6 +1169,7 @@
     const m = nav.mod;
     if (m === "home") renderHome();
     else if (m === "money") renderMoney();
+    else if (m === "calendar") renderCalendar();
     else if (m === "food") renderFood();
     else if (m === "fitness") renderFitness();
     else if (m === "habits") renderHabits();
@@ -1147,6 +1191,7 @@
     if (sub === "overview") html += moneyOverview();
     else if (sub === "accounts") html += moneyAccounts();
     else if (sub === "stocks") html += moneyStocks();
+    else if (sub === "income") html += moneyIncome();
     else if (sub === "allocation") html += moneyAllocation();
     else if (sub === "plan") html += moneyPlan();
     else if (sub === "subs") html += moneySubs();
@@ -1376,6 +1421,238 @@
       (catItems.length ? '<div class="card"><div class="card-head"><h3>Monthly cost by category</h3></div>' + hBars(catItems, (v) => money(v)) + "</div>" : "");
   }
 
+
+  // ================= Calendar (.ics import, offline) =================
+  function parseICSDate(v) {
+    const m = /^(\d{4})(\d{2})(\d{2})(?:T(\d{2})(\d{2})(\d{2})?(Z)?)?/.exec(String(v).trim());
+    if (!m) return null;
+    if (m[7] === "Z") return new Date(Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4] || 0, +m[5] || 0, +m[6] || 0));
+    return new Date(+m[1], +m[2] - 1, +m[3], +m[4] || 0, +m[5] || 0, +m[6] || 0);
+  }
+  function parseICS(text) {
+    const lines = String(text).replace(/\r\n/g, "\n").replace(/\n[ \t]/g, "").split("\n");
+    const out = []; let cur = null;
+    for (const ln of lines) {
+      if (ln === "BEGIN:VEVENT") { cur = { ex: [] }; continue; }
+      if (ln === "END:VEVENT") { if (cur && cur.start && cur.title) out.push(cur); cur = null; continue; }
+      if (!cur) continue;
+      const ci = ln.indexOf(":"); if (ci < 0) continue;
+      const head = ln.slice(0, ci), val = ln.slice(ci + 1);
+      const key = head.split(";")[0].toUpperCase();
+      const isDateOnly = /VALUE=DATE(?:;|$)/i.test(head) || /^\d{8}$/.test(val.trim());
+      if (key === "SUMMARY") cur.title = val.replace(/\\([,;nN])/g, (m0, c) => c.toLowerCase() === "n" ? " " : c).slice(0, 80);
+      else if (key === "DTSTART") { cur.start = parseICSDate(val); cur.allday = isDateOnly; }
+      else if (key === "DTEND") cur.end = parseICSDate(val);
+      else if (key === "RRULE") cur.rrule = val;
+      else if (key === "EXDATE") val.split(",").forEach((v) => { const d = parseICSDate(v); if (d) cur.ex.push(isoOf(d)); });
+    }
+    return out;
+  }
+  const ICS_DOW = { MO: 1, TU: 2, WE: 3, TH: 4, FR: 5, SA: 6, SU: 0 };
+  function expandICS(raw) {
+    const today = new Date(); today.setHours(0, 0, 0, 0);
+    const winA = new Date(today); winA.setDate(winA.getDate() - 31);
+    const winB = new Date(today); winB.setDate(winB.getDate() + 185);
+    const out = [];
+    const push = (ev, d) => {
+      if (d < winA || d > winB || out.length >= 2000) return;
+      const iso = isoOf(d);
+      if (ev.ex.includes(iso)) return;
+      const durMin = (!ev.allday && ev.end && ev.start) ? Math.max(0, Math.round((ev.end - ev.start) / 60000)) : null;
+      out.push({ date: iso, title: ev.title, allday: !!ev.allday, startMin: ev.allday ? null : ev.start.getHours() * 60 + ev.start.getMinutes(), durMin: durMin && durMin <= 1440 ? durMin : durMin ? 1440 : null });
+    };
+    for (const ev of raw) {
+      if (!ev.rrule) { push(ev, new Date(ev.start.getFullYear(), ev.start.getMonth(), ev.start.getDate())); continue; }
+      const R = {}; ev.rrule.split(";").forEach((p) => { const [k, v] = p.split("="); R[k] = v; });
+      const freq = R.FREQ, interval = Math.max(1, parseInt(R.INTERVAL || "1", 10));
+      const until = R.UNTIL ? parseICSDate(R.UNTIL) : null;
+      const count = R.COUNT ? parseInt(R.COUNT, 10) : null;
+      const start0 = new Date(ev.start.getFullYear(), ev.start.getMonth(), ev.start.getDate());
+      let made = 0, guard = 0;
+      if (freq === "WEEKLY") {
+        const days = R.BYDAY ? R.BYDAY.split(",").map((d) => ICS_DOW[d.slice(-2)]).filter((x) => x != null) : [start0.getDay()];
+        const d = new Date(start0);
+        while (d <= winB && guard++ < 8000) {
+          const weeks = Math.floor((d - start0) / 604800000);
+          if (days.includes(d.getDay()) && d >= start0 && weeks % interval === 0) {
+            made++;
+            if (count && made > count) break;
+            if (!until || d <= until) push(ev, new Date(d));
+            if (until && d > until) break;
+          }
+          d.setDate(d.getDate() + 1);
+        }
+      } else if (freq === "DAILY") {
+        const d = new Date(start0);
+        while (d <= winB && guard++ < 8000) {
+          made++;
+          if (count && made > count) break;
+          if (!until || d <= until) push(ev, new Date(d)); else break;
+          d.setDate(d.getDate() + interval);
+        }
+      } else if (freq === "MONTHLY") {
+        const dom = start0.getDate();
+        const d = new Date(start0);
+        while (d <= winB && guard++ < 400) {
+          made++;
+          if (count && made > count) break;
+          if (d.getDate() === dom && (!until || d <= until)) push(ev, new Date(d));
+          if (until && d > until) break;
+          d.setDate(1); d.setMonth(d.getMonth() + interval);
+          const last = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
+          d.setDate(Math.min(dom, last));
+        }
+      } else if (freq === "YEARLY") {
+        const d = new Date(start0);
+        while (d <= winB && guard++ < 30) {
+          made++;
+          if (count && made > count) break;
+          if (!until || d <= until) push(ev, new Date(d)); else break;
+          d.setFullYear(d.getFullYear() + interval);
+        }
+      } else push(ev, start0);
+    }
+    return out.sort((a, b) => (a.date + String(a.startMin ?? 0).padStart(4, "0")) < (b.date + String(b.startMin ?? 0).padStart(4, "0")) ? -1 : 1);
+  }
+  function shiftRegex() {
+    const parts = String(state.income.shiftKeyword || "").split(",").map((s) => s.trim()).filter(Boolean).map((s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+    return parts.length ? new RegExp("(" + parts.join("|") + ")", "i") : null;
+  }
+  const isShift = (ev) => { const re = shiftRegex(); return !!(re && re.test(ev.title)); };
+  const shiftPay = (ev) => {
+    const hrs = ev.durMin ? ev.durMin / 60 : (state.income.shiftHours || 8);
+    return Math.round(num(state.income.shiftWage) * hrs * 100) / 100;
+  };
+  function upcomingShifts(days) {
+    const a = todayISO(), b = addDaysISO(todayISO(), days || 30);
+    return state.calendar.events.filter((e) => e.date >= a && e.date <= b && isShift(e));
+  }
+  function srcMonthly(s) {
+    const r = num(s.rate), q = num(s.qty);
+    if (s.per === "hour") return r * q * 52 / 12;
+    if (s.per === "week") return r * 52 / 12;
+    if (s.per === "year") return r / 12;
+    if (s.per === "shift") return r * q * 52 / 12;
+    return r;
+  }
+  function expectedMonthlyIncome() {
+    const manual = state.income.sources.reduce((s, x) => s + srcMonthly(x), 0);
+    const sh = upcomingShifts(30);
+    const cal = state.income.shiftWage > 0 ? sh.reduce((s, e) => s + shiftPay(e), 0) * (30.44 / 30) : 0;
+    return { manual, cal, total: manual + cal, shiftCount: sh.length };
+  }
+  const fmtMin = (m) => { if (m == null) return ""; const h = Math.floor(m / 60), mm = m % 60; const ap = h >= 12 ? "PM" : "AM"; const h12 = h % 12 === 0 ? 12 : h % 12; return h12 + (mm ? ":" + String(mm).padStart(2, "0") : "") + " " + ap; };
+
+  // ================= Calendar module view =================
+  function overlayEvents(a, b) {
+    // synthetic chips from the app's own data: renewals, plan dates, goal due dates
+    const out = [];
+    state.subscriptions.forEach((s) => { if (s.next && s.next >= a && s.next <= b) out.push({ date: s.next, title: "🔁 " + s.name, kind: "renew" }); });
+    state.deployment.items.forEach((i) => { if (i.date && i.date >= a && i.date <= b && num(i.deployed) < num(i.target)) out.push({ date: i.date, title: "🎯 " + i.label, kind: "plan" }); });
+    state.goals.forEach((g) => { if (g.due && g.due >= a && g.due <= b) out.push({ date: g.due, title: "🏁 " + g.name, kind: "plan" }); });
+    return out;
+  }
+  function renderCalendar() {
+    const [yy, mm] = nav.calMonth.split("-").map(Number);
+    const first = new Date(yy, mm - 1, 1);
+    const label = first.toLocaleDateString(undefined, { month: "long", year: "numeric" });
+    const startCell = new Date(first); startCell.setDate(1 - ((first.getDay() + 6) % 7)); // Monday grid
+    const t = todayISO();
+    const gridA = isoOf(startCell), gridEnd = new Date(startCell); gridEnd.setDate(gridEnd.getDate() + 41);
+    const gridB = isoOf(gridEnd);
+    const byDate = {};
+    state.calendar.events.forEach((e) => { if (e.date >= gridA && e.date <= gridB) (byDate[e.date] = byDate[e.date] || []).push({ ...e, kind: isShift(e) ? "shift" : "ev" }); });
+    overlayEvents(gridA, gridB).forEach((e) => { (byDate[e.date] = byDate[e.date] || []).push(e); });
+    let cells = "";
+    const d = new Date(startCell);
+    for (let i = 0; i < 42; i++) {
+      const iso = isoOf(d);
+      const inMonth = d.getMonth() === mm - 1;
+      const evs = (byDate[iso] || []).sort((x, y) => (x.startMin ?? -1) - (y.startMin ?? -1));
+      const chips = evs.slice(0, 3).map((e) =>
+        '<div class="cal-ev ' + (e.kind === "shift" ? "shift" : e.kind === "renew" ? "renew" : e.kind === "plan" ? "plan" : "") + '" title="' + esc(e.title) + '">' +
+        (e.startMin != null ? '<span class="hint">' + fmtMin(e.startMin) + "</span> " : "") + esc(e.title) + "</div>").join("") +
+        (evs.length > 3 ? '<div class="cal-ev">+' + (evs.length - 3) + " more</div>" : "");
+      const dots = evs.slice(0, 4).map((e) => '<span style="background:' + (e.kind === "shift" ? "var(--good-vivid)" : e.kind === "renew" ? "var(--warning)" : "var(--accent)") + '"></span>').join("");
+      cells += '<div class="cal-cell' + (inMonth ? "" : " dim") + (iso === t ? " today" : "") + '"><div class="dnum">' + d.getDate() + '</div>' + chips + '<div class="dots">' + dots + "</div></div>";
+      d.setDate(d.getDate() + 1);
+    }
+    const agenda = state.calendar.events.filter((e) => e.date >= t && e.date <= addDaysISO(t, 14));
+    const agendaOv = overlayEvents(t, addDaysISO(t, 14));
+    const agAll = agenda.map((e) => ({ ...e, kind: isShift(e) ? "shift" : "ev" })).concat(agendaOv).sort((a, b) => (a.date + String(a.startMin ?? 0).padStart(4, "0")) < (b.date + String(b.startMin ?? 0).padStart(4, "0")) ? -1 : 1);
+    const agendaHtml = agAll.slice(0, 20).map((e) =>
+      '<div class="listrow"><span class="hint" style="min-width:64px">' + esc(fmtShort(e.date)) + '</span>' +
+      '<span class="name">' + esc(e.title) + (e.startMin != null ? ' <span class="hint">' + fmtMin(e.startMin) + (e.durMin ? "–" + fmtMin(e.startMin + e.durMin) : "") + "</span>" : "") + "</span>" +
+      (e.kind === "shift" && state.income.shiftWage > 0 ? '<span class="pill up">' + (priv() ? sym() + "––" : esc(moneyTxt(shiftPay(e)))) + "</span>" : "") + "</div>").join("");
+    const imported = state.calendar.imported;
+    view.innerHTML =
+      '<div class="card"><div class="card-head">' +
+      '<span class="day-nav"><button class="iconbtn" style="width:30px;height:30px" data-action="cal-month" data-arg="-1">' + I("chevl", 14) + '</button>' +
+      '<span class="cur" style="min-width:150px">' + esc(label) + '</span>' +
+      '<button class="iconbtn" style="width:30px;height:30px" data-action="cal-month" data-arg="1">' + I("chev", 14) + "</button></span>" +
+      '<button class="btn ghost sm" data-action="cal-today">Today</button><div class="spacer"></div>' +
+      (imported ? '<span class="hint">' + esc(state.calendar.sourceName || "calendar") + " · imported " + esc(fmtShort(imported)) + "</span>" : "") +
+      '<button class="btn primary sm" data-action="cal-import">' + I("upload", 13) + (imported ? " Re-import" : " Import calendar (.ics)") + "</button></div>" +
+      '<div class="cal-grid">' + ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((x) => '<div class="cal-dow">' + x + "</div>").join("") + cells + "</div>" +
+      (imported ? "" :
+        '<div class="callout">' + I("info", 14) + "<span><b>Bring in your Google Calendar (offline):</b> Google Calendar → ⚙ Settings → <b>Import &amp; export</b> → <b>Export</b> → unzip → import the .ics here. Nothing is uploaded — the file is read on your device. Re-import any time to refresh. Renewals 🔁 and plan dates 🎯 from this dashboard already show automatically.</span></div>") +
+      "</div>" +
+      (agAll.length ? '<div class="card"><div class="card-head"><h3>Next 14 days</h3>' +
+        (state.income.shiftWage > 0 ? '<span class="hint">shifts show expected pay — set wage in Money → Income</span>' : "") + "</div>" + agendaHtml + "</div>" : "");
+  }
+
+  // ================= Income & forecast =================
+  function moneyIncome() {
+    const inc = state.income;
+    const em = expectedMonthlyIncome();
+    const subMo = state.subscriptions.reduce((s, x) => s + subMonthly(x), 0);
+    const outflow = subMo + num(inc.spendEst);
+    const net = em.total - outflow;
+    const nw = netWorth();
+    const goal = num(state.settings.goalNW);
+    const srcRows = inc.sources.map((s) => {
+      const perLbl = s.per === "hour" ? moneyTxt(s.rate) + "/hr × " + s.qty + " hr/wk" : s.per === "shift" ? moneyTxt(s.rate) + "/shift × " + s.qty + "/wk" : moneyTxt(s.rate) + "/" + s.per;
+      return '<div class="listrow"><span class="name"><b>' + esc(s.name) + '</b> <span class="hint">' + (priv() ? sym() + "––" : esc(perLbl)) + "</span></span>" +
+        '<span class="tnum" style="font-weight:650">' + money(srcMonthly(s)) + '<span class="hint">/mo</span></span>' +
+        '<button class="btn sm ghost" data-action="inc-edit" data-id="' + esc(s.id) + '">' + I("pencil", 13) + '</button>' +
+        '<button class="btn sm ghost danger" data-action="inc-del" data-id="' + esc(s.id) + '">' + I("trash", 13) + "</button></div>";
+    }).join("");
+    const shifts = upcomingShifts(30);
+    const shiftTotal = inc.shiftWage > 0 ? shifts.reduce((s, e) => s + shiftPay(e), 0) : 0;
+    const shiftRows = shifts.slice(0, 8).map((e) =>
+      '<div class="listrow"><span class="hint" style="min-width:64px">' + esc(fmtShort(e.date)) + '</span><span class="name">' + esc(e.title) +
+      (e.startMin != null ? ' <span class="hint">' + fmtMin(e.startMin) + (e.durMin ? "–" + fmtMin(e.startMin + e.durMin) : "") + "</span>" : "") + "</span>" +
+      '<span class="pill up">' + (priv() ? sym() + "––" : esc(moneyTxt(shiftPay(e)))) + "</span></div>").join("");
+    const proj = (months) => nw + net * months;
+    let etaHtml = "";
+    if (goal > 0 && nw < goal && net > 0) {
+      const months = Math.ceil((goal - nw) / net);
+      etaHtml = '<div class="callout">' + I("goal", 14) + "<span>At this pace you reach your " + (priv() ? sym() + "––" : esc(shortMoney(goal))) + " goal around <b>" + esc(fmtDate(addMonthsISO(todayISO(), months))) + "</b> (" + months + " months).</span></div>";
+    } else if (goal > 0 && nw < goal && net <= 0 && (em.total || outflow)) {
+      etaHtml = '<div class="callout">' + I("alert", 14) + "<span>Outflow currently meets or exceeds expected income — the goal date can't be projected.</span></div>";
+    }
+    return '<div class="tiles">' +
+      '<div class="tile"><div class="t-label">Expected income</div><div class="t-val" style="color:var(--good)">' + money(em.total) + '<span style="font-size:12px;color:var(--muted)">/mo</span></div><div class="t-sub">' + (em.cal > 0 ? em.shiftCount + " shifts + sources" : "from income sources") + "</div></div>" +
+      '<div class="tile"><div class="t-label">Expected outflow</div><div class="t-val">' + money(outflow) + '<span style="font-size:12px;color:var(--muted)">/mo</span></div><div class="t-sub">subscriptions ' + (priv() ? "" : esc(moneyTxt(subMo))) + " + est. spending</div></div>" +
+      '<div class="tile"><div class="t-label">Net per month</div><div class="t-val" style="color:' + (net >= 0 ? "var(--good)" : "var(--bad)") + '">' + (net >= 0 ? "+" : "-") + (priv() ? sym() + MASK : esc(moneyTxt(Math.abs(net)).replace(/^-/, ""))) + "</div></div></div>" +
+      '<div class="card"><div class="card-head"><h3>Forecast</h3><span class="hint">simple projection: today’s net worth + net × months</span></div>' +
+      '<div class="tiles" style="margin:0; grid-template-columns:repeat(3,1fr);">' +
+      [3, 6, 12].map((m) => '<div class="tile"><div class="t-label">In ' + m + ' months</div><div class="t-val">' + money(proj(m)) + "</div></div>").join("") + "</div>" + etaHtml + "</div>" +
+      '<div class="card"><div class="card-head"><h3>Income sources</h3><span class="hint">salary, side gigs, anything recurring</span><div class="spacer"></div>' +
+      '<button class="btn primary sm" data-action="inc-add">' + I("plus", 13) + " Add source</button></div>" +
+      (srcRows || '<div class="empty"><div class="big">💵</div><div>Add what you earn — hourly, salary, or per shift.</div><button class="btn primary sm" data-action="inc-add">' + I("plus", 13) + " Add income source</button></div>") + "</div>" +
+      '<div class="card"><div class="card-head"><h3>Shifts from your calendar</h3><div class="spacer"></div><button class="btn ghost sm" data-action="go-mod" data-arg="calendar">Calendar ' + I("chev", 12) + "</button></div>" +
+      '<div class="setrow"><span class="lbl"><b>Shift keywords</b><span class="hint">events whose title contains any of these count as shifts (comma-separated)</span></span><input data-action="inc-kw" value="' + esc(inc.shiftKeyword) + '" style="max-width:220px"></div>' +
+      '<div class="setrow"><span class="lbl"><b>Hourly wage</b></span><input type="number" min="0" step="0.25" data-action="inc-wage" value="' + (priv() ? "" : num(inc.shiftWage)) + '"' + (priv() ? ' readonly placeholder="hidden"' : "") + ' style="max-width:110px"></div>' +
+      '<div class="setrow"><span class="lbl"><b>Default shift length</b><span class="hint">hours, used when an event has no end time</span></span><input type="number" min="0.5" step="0.5" data-action="inc-hrs" value="' + num(inc.shiftHours) + '" style="max-width:90px"></div>' +
+      '<div class="setrow"><span class="lbl"><b>Est. monthly spending</b><span class="hint">groceries, gas, rent… everything outside subscriptions</span></span><input type="number" min="0" data-action="inc-spend" value="' + (priv() ? "" : num(inc.spendEst)) + '"' + (priv() ? ' readonly placeholder="hidden"' : "") + ' style="max-width:130px"></div>' +
+      (state.calendar.events.length === 0 ? '<div class="callout">' + I("info", 14) + "<span>No calendar imported yet — bring in your Google Calendar on the Calendar tab and shifts appear here automatically.</span></div>"
+        : (inc.shiftWage > 0 ?
+          '<div class="card-head" style="margin-top:14px"><h3 style="font-size:14px">Next 30 days · ' + shifts.length + " shift" + (shifts.length === 1 ? "" : "s") + '</h3><div class="spacer"></div><span class="pill up">' + (priv() ? sym() + "––" : "expected " + esc(moneyTxt(shiftTotal))) + "</span></div>" + (shiftRows || '<div class="hint">No events match your shift keywords in the next 30 days.</div>')
+          : '<div class="callout">' + I("info", 14) + "<span>Set your hourly wage above and matching calendar events turn into expected income.</span></div>")) +
+      (em.cal > 0 && inc.sources.length ? '<div class="callout">' + I("alert", 14) + "<span>Heads up: if a manual source above is the same job as these shifts, remove one or income double-counts.</span></div>" : "") +
+      "</div>";
+  }
 
   // ================= Stocks (manual portfolio) =================
   function moneyStocks() {
@@ -2413,6 +2690,63 @@
     if (act === "sub-advance") { const s = state.subscriptions.find((x) => x.id === id); if (!s || !s.next) return; s.next = advanceCycle(s.next, s.cycle); save(); render(); toast(s.name + " → next renewal " + fmtShort(s.next)); return; }
     if (act === "sub-ics") { exportICS(); return; }
 
+    // calendar
+    if (act === "cal-month") {
+      const [y, m] = nav.calMonth.split("-").map(Number);
+      const d = new Date(y, m - 1 + Number(arg), 1);
+      nav.calMonth = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0");
+      render(); return;
+    }
+    if (act === "cal-today") { nav.calMonth = todayISO().slice(0, 7); render(); return; }
+    if (act === "cal-import") {
+      const inp = document.createElement("input"); inp.type = "file"; inp.accept = ".ics,text/calendar";
+      inp.onchange = () => {
+        const file = inp.files[0]; if (!file) return;
+        const r = new FileReader();
+        r.onload = () => {
+          try {
+            const raw = parseICS(r.result);
+            if (!raw.length) { toast("No events found in that file — is it a calendar export?", true); return; }
+            const events = expandICS(raw);
+            state.calendar.events = events;
+            state.calendar.imported = todayISO();
+            state.calendar.sourceName = String(file.name || "").replace(/\.ics$/i, "").slice(0, 60);
+            save(); render();
+            toast(events.length + " events imported (±6 months window)");
+          } catch (err) { toast("Couldn't read that calendar file", true); }
+        };
+        r.readAsText(file);
+      };
+      inp.click();
+      return;
+    }
+
+    // income
+    if (act === "inc-add" || act === "inc-edit") {
+      const s = act === "inc-edit" ? state.income.sources.find((x) => x.id === id) : null;
+      if (act === "inc-edit" && !s) return;
+      openModal(s ? "Edit income source" : "Add income source", [
+        { key: "name", label: "Name", ph: "e.g. Main job, tutoring" },
+        { key: "per", label: "Paid…", type: "select", options: [
+          { value: "hour", label: "Per hour" }, { value: "shift", label: "Per shift" },
+          { value: "week", label: "Per week" }, { value: "month", label: "Per month" }, { value: "year", label: "Per year (salary)" }], default: "hour" },
+        { key: "rate", label: "Amount", type: "number", step: "0.01", default: 0 },
+        { key: "qty", label: "Hours per week (per-hour) or shifts per week (per-shift) — ignored otherwise", type: "number", step: "0.5", default: 0 },
+      ], s || {}, (v) => {
+        if (!v.name) { toast("Give it a name", true); return false; }
+        const data = { name: String(v.name).slice(0, 60), per: v.per, rate: Math.max(0, num(v.rate)), qty: Math.max(0, num(v.qty)) };
+        if (s) Object.assign(s, data);
+        else state.income.sources.push(Object.assign({ id: uid() }, data));
+        save(); render();
+      }, { icon: "wallet" });
+      return;
+    }
+    if (act === "inc-del") {
+      const s = state.income.sources.find((x) => x.id === id); if (!s) return;
+      openConfirm("Remove " + s.name + "?", "This income source stops counting toward your forecast.", "Remove", () => { state.income.sources = state.income.sources.filter((x) => x.id !== id); save(); render(); });
+      return;
+    }
+
     // stocks
     if (act === "stock-add" || act === "stock-edit") {
       const h = act === "stock-edit" ? state.stocks.holdings.find((x) => x.id === id) : null;
@@ -2646,6 +2980,10 @@
     else if (act === "set-goal") { state.settings.goalNW = Math.max(0, num(el.value)); el.value = state.settings.goalNW; save(); }
     else if (act === "set-wg") { state.settings.workoutGoal = clamp(Math.round(num(el.value)), 1, 14); el.value = state.settings.workoutGoal; save(); }
     else if (act === "set-mac") { const k = el.getAttribute("data-arg"); state.settings.macros[k] = Math.max(0, Math.round(num(el.value))); el.value = state.settings.macros[k]; save(); }
+    else if (act === "inc-kw") { state.income.shiftKeyword = String(el.value).slice(0, 120) || "shift"; save(); render(); }
+    else if (act === "inc-wage") { state.income.shiftWage = Math.max(0, num(el.value)); el.value = state.income.shiftWage; save(); render(); }
+    else if (act === "inc-hrs") { state.income.shiftHours = clamp(num(el.value) || 8, 0.5, 24); el.value = state.income.shiftHours; save(); render(); }
+    else if (act === "inc-spend") { state.income.spendEst = Math.max(0, num(el.value)); el.value = state.income.spendEst; save(); render(); }
     else if (act === "stock-link") {
       state.stocks.linkAccountId = el.value || "";
       if (state.stocks.linkAccountId) syncLinkedAccount();
