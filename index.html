@@ -410,6 +410,7 @@
         <div class="sub">Private · offline · yours</div>
       </div>
     </div>
+    <button class="iconbtn" id="lockNowBtn" title="Lock now" hidden></button>
     <button class="iconbtn" id="privacyBtn" title="Hide amounts (privacy)"></button>
     <button class="iconbtn" id="themeBtn" title="Theme"></button>
     <button class="iconbtn" id="gearBtn" title="Settings & data"></button>
@@ -521,7 +522,7 @@
       version: 2,
       welcomed: false,
       settings: {
-        symbol: "$", reminderDays: 7, theme: "auto", privacy: false, goalNW: 0, range: "all",
+        symbol: "$", reminderDays: 7, theme: "auto", privacy: false, goalNW: 0, range: "all", lockNudgeDismissed: false,
         modules: { money: true, food: true, fitness: true, habits: true, goals: true },
         macros: { cal: 2400, p: 180, c: 250, f: 70 },
         workoutGoal: 4,
@@ -568,6 +569,7 @@
       s.settings.reminderDays = Number.isFinite(+t.reminderDays) ? clamp(Math.round(+t.reminderDays), 0, 90) : 7;
       s.settings.theme = ["auto", "light", "dark"].includes(t.theme) ? t.theme : "auto";
       s.settings.privacy = !!t.privacy;
+      s.settings.lockNudgeDismissed = !!t.lockNudgeDismissed;
       s.settings.goalNW = num(t.goalNW);
       s.settings.range = ["3m", "6m", "1y", "all"].includes(t.range) ? t.range : "all";
       if (t.modules && typeof t.modules === "object") for (const k of Object.keys(s.settings.modules)) if (k in t.modules) s.settings.modules[k] = !!t.modules[k];
@@ -1586,12 +1588,20 @@
           due.map((s) => '<div class="listrow"><span class="name"><b>' + esc(s.name) + "</b></span><span class='hint'>in " + daysUntil(s.next) + "d</span><span class='tnum' style='font-weight:650'>" + money(s.amount) + "</span></div>").join("") + "</div>";
       }
     }
+    let lockNudge = "";
+    if (subtle && !cryptoKey && !state.settings.lockNudgeDismissed) {
+      lockNudge = '<div class="banner">' + I("shield", 17) +
+        "<span><b>Add a passcode.</b> Your data will be encrypted (AES-256) so it can't be read without it — even from this browser's storage.</span>" +
+        '<span class="spacer"></span><button class="btn primary sm" data-action="lock-on">' + I("lock", 13) + ' Set passcode</button>' +
+        '<button class="btn ghost sm" data-action="lock-nudge-dismiss">Not now</button></div>';
+    }
     const offMods = MODULES.filter((m) => m.key !== "home" && !en[m.key]);
     view.innerHTML =
       '<div style="margin:6px 2px 16px;"><div style="font-size:24px; font-weight:720; letter-spacing:-0.02em;">' + greet + "</div><div class='hint'>" + esc(today) + "</div></div>" +
       (state.welcomed ? "" :
         '<div class="banner">' + I("spark", 17) + "<span><b>Welcome to your Life Dashboard.</b> Everything lives in this one private file — money, food, fitness, habits, goals. Start with a money check-in, or hide modules you don’t need in Settings.</span>" +
         '<span class="spacer"></span><button class="btn sm" data-action="welcome-done">Got it</button></div>') +
+      lockNudge +
       '<div class="grid cols-2">' + cards + "</div>" +
       (offMods.length ? '<div style="margin-top:16px; display:flex; gap:8px; align-items:center; flex-wrap:wrap;"><span class="hint">More modules:</span>' +
         offMods.map((m) => '<button class="chip" data-action="mod-enable" data-arg="' + m.key + '">' + I(m.icon, 13) + " Enable " + m.label + "</button>").join("") + "</div>" : "");
@@ -1766,7 +1776,7 @@
           const b = localStorage.getItem(BAK);
           if (b) { const pb = JSON.parse(b); if (!(pb && pb.enc === 1)) encryptState(pb).then((txt) => localStorage.setItem(BAK, txt)).catch(() => localStorage.removeItem(BAK)); }
         } catch (e) { try { localStorage.removeItem(BAK); } catch (e2) {} }
-        render();
+        applyLockBtn(); render();
         toast("App lock enabled — remember that passcode!");
       }).catch(() => toast("Could not enable encryption", true));
     }, { icon: "lock", saveLabel: "Enable lock" });
@@ -1774,7 +1784,7 @@
   function disableLock() {
     openConfirm("Disable app lock?", "Your data will be stored unencrypted again (still only in this browser).", "Disable", () => {
       cryptoKey = null; lockMeta = null;
-      save(); render(); toast("App lock disabled");
+      save(); applyLockBtn(); render(); toast("App lock disabled");
     });
   }
   function showUnlock(blob) {
@@ -2019,6 +2029,7 @@
     // settings & data
     if (act === "privacy-toggle") { state.settings.privacy = !state.settings.privacy; applyPrivacy(); save(); render(); return; }
     if (act === "lock-on") { setupLock(); return; }
+    if (act === "lock-nudge-dismiss") { state.settings.lockNudgeDismissed = true; save(); render(); return; }
     if (act === "lock-off") { disableLock(); return; }
     if (act === "export") { exportJSON(); return; }
     if (act === "import") { importJSON(); return; }
@@ -2105,13 +2116,22 @@
     applyTheme(); save();
   });
   $("privacyBtn").addEventListener("click", () => { state.settings.privacy = !state.settings.privacy; applyPrivacy(); save(); });
+  $("lockNowBtn").addEventListener("click", () => {
+    // wait for any in-flight encrypted save, then reload — boot lands on the lock screen
+    const t0 = Date.now();
+    (function waitFlush() {
+      if (savePending === 0 || Date.now() - t0 > 4000) location.reload();
+      else setTimeout(waitFlush, 100);
+    })();
+  });
+  function applyLockBtn() { $("lockNowBtn").hidden = !cryptoKey; $("lockNowBtn").innerHTML = I("lock", 16); }
   $("gearBtn").addEventListener("click", () => { nav.mod = "settings"; render(); });
 
   // ================= Boot =================
   $("brandLogo").innerHTML = I("spark", 19);
   $("gearBtn").innerHTML = I("gear", 16);
   function boot2() {
-    applyTheme(); applyPrivacy(); paintNav(); render();
+    applyTheme(); applyPrivacy(); applyLockBtn(); paintNav(); render();
   }
   (function boot() {
     let raw = null, readFailed = false;
