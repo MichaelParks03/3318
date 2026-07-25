@@ -4,7 +4,7 @@ One private, **offline, single-file** dashboard for every part of your life — 
 
 ## Modules
 
-- **💰 Money** — net worth over time (weekly check-in flow with per-account history), accounts across your banks/brokerages, allocation vs. three fund targets with exact rebalance amounts, a capital-deployment plan tracker, and a subscription tracker with renewal highlighting + calendar (`.ics`) reminders.
+- **💰 Money** — net worth over time (weekly check-in flow with per-account history), accounts across your banks/brokerages, a **manual stock portfolio tracker** (holdings, cost basis, gain/loss, position weights, a check-in-style price updater, and optional linking so your brokerage account balance mirrors the portfolio), allocation vs. three fund targets with exact rebalance amounts, a capital-deployment plan tracker, and a subscription tracker with renewal highlighting + calendar (`.ics`) reminders.
 - **🍽 Food** — describe what you ate in plain English (“half a lb of ground beef, 2 eggs and a handful of cheese”) and a built-in **offline nutrition database (~130 foods)** computes the macros — no lookups ever leave your device. Teach it any food it doesn't know once and it remembers. Daily calorie & macro meters vs. your targets, a saved-meal library for one-tap logging, a grocery checklist, and a weekly prep planner that **generates your week** from your grocery list and the meals you actually eat — cheat meals included at your usual rate.
 - **💪 Fitness** — 5-second workout logging, a weekly goal ring, streaks, and a 16-week activity heatmap.
 - **✅ Habits** — daily checklist with streaks and 7-day history dots.
