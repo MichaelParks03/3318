@@ -9,6 +9,8 @@ One private, **offline, single-file** dashboard for every part of your life — 
 - **💪 Fitness** — 5-second workout logging, a weekly goal ring, streaks, and a 16-week activity heatmap.
 - **✅ Habits** — daily checklist with streaks and 7-day history dots.
 - **🎯 Goals** — anything with a number: target, progress bar, due date.
+- **📅 Calendar** — import your Google Calendar as an `.ics` file (fully offline — nothing is uploaded) into a month grid + 14-day agenda. Repeating events are expanded, work shifts are detected by keyword, and the dashboard's own renewal/plan/goal dates overlay automatically.
+- **💵 Income & forecast** (Money → Income) — income sources (hourly/salary/per-shift), expected pay computed from calendar shifts × your wage, expected monthly outflow (subscriptions + spending estimate), net-per-month, 3/6/12-month net-worth projections, and an ETA for your net-worth goal.
 - **🏠 Home** — one glance at everything: net worth + check-in nudge, today's macros, this week's workouts, today's habits, upcoming renewals.
 
 Hide any module you don't use in **Settings → Modules** — the nav only shows what you keep.
