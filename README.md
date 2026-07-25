@@ -11,7 +11,8 @@ One private, **offline, single-file** dashboard for every part of your life — 
 - **🎯 Goals** — anything with a number: target, progress bar, due date.
 - **📅 Calendar** — import your Google Calendar `.ics` exports (multiple files at once, fully offline) into a month grid + 14-day agenda. Repeating events are expanded, work shifts are detected by keyword, big upcoming events become countdown chips on Home, the dashboard's own renewal/plan/goal dates overlay automatically, and **Export my dates** produces one `.ics` (renewals, plan dates, goal deadlines, meal-prep day) to import into Google Calendar for phone reminders.
 - **💵 Income & forecast** (Money → Income) — income sources (hourly/salary/per-shift), expected pay computed from calendar shifts × your wage with a month-by-month scheduled-income breakdown, **tax estimation for all 50 states + DC** (federal brackets, FICA, state rules; filing status) so the forecast runs on take-home pay, expected monthly outflow, net-per-month, 3/6/12-month projections, and an ETA for your net-worth goal.
-- **🏠 Home** — one glance at everything: net worth + check-in nudge, today's macros, this week's workouts, today's habits, upcoming renewals.
+- **🏠 Home** — a true command center: a **universal quick-add bar** (press `/` anywhere — type "2 eggs and toast", "legs 45", "buy chicken, rice", "VOO 530", or a habit name and it routes to the right module with a live preview), a **Today strip** merging every module's day (shifts with pay, planned prep meals with one-tap logging, renewals, habits left), a **Last Week in Review** cross-module scorecard, countdown chips, and per-module summary cards.
+- **🔗 Interlinks everywhere** — goals can **auto-track** live values (net worth, account balances, portfolio, workout days, habit streaks); habits can **auto-complete** when the linked action happens (log a meal, log a workout, do a check-in, hit protein, clear groceries); training days **bump your calorie/protein targets** automatically; the prep plan feeds one-tap meal logging; and provenance chips show exactly which module a borrowed number came from.
 
 Hide any module you don't use in **Settings → Modules** — the nav only shows what you keep.
 
@@ -29,6 +30,10 @@ Hide any module you don't use in **Settings → Modules** — the nav only shows
 2. **Money → Accounts**: enter your balances, then hit **Weekly check-in** — one guided pass that updates every balance and snapshots your net worth. Repeat weekly; the chart builds itself.
 3. **Settings**: set your macro targets, workout goal, net worth goal, and toggle modules.
 4. **Back up** from Settings → Data (JSON export/import, plus a net-worth CSV for spreadsheets). Browser storage can be cleared by the browser — export regularly.
+
+## Design
+
+Every module carries its own identity color (from the validated accessible palette) across the nav, ambient glow, buttons, and focus rings — switching modules re-tints the whole environment while chart data colors stay untouched. Cross-module data wears a provenance chip in its source module's color.
 
 ## Tech
 

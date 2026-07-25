@@ -40,9 +40,10 @@
     --heat-2:      #86b6ef;
     --heat-3:      #3987e5;
     --heat-4:      #1c5cab;
-    --shadow-sm:   0 1px 2px rgba(11,11,11,0.05), 0 4px 14px rgba(11,11,11,0.04);
-    --shadow-md:   0 2px 6px rgba(11,11,11,0.07), 0 12px 32px rgba(11,11,11,0.09);
-    --r-lg: 16px;
+    --shadow-xs:   0 1px 1px rgba(11,11,11,0.04);
+    --shadow-sm:   0 1px 1.5px rgba(11,11,11,0.045), 0 3px 8px -2px rgba(11,11,11,0.05), 0 10px 24px -8px rgba(11,11,11,0.06);
+    --shadow-md:   0 1px 2px rgba(11,11,11,0.05), 0 8px 20px -6px rgba(11,11,11,0.09), 0 24px 48px -18px rgba(11,11,11,0.14);
+    --r-lg: 18px;
     --r-md: 10px;
     --r-full: 999px;
     --fs-hero: clamp(38px, 8vw, 54px);
@@ -53,6 +54,21 @@
     --fs-eyebrow: 11px;
     --glow-a: rgba(42,120,214,0.07);
     --glow-b: rgba(27,175,122,0.05);
+    /* ---- module identity — CHROME ONLY, never a data mark ---- */
+    --m-home:   #2a78d6;  --m-home-ink:  #256abf;
+    --m-money:  #2a78d6;  --m-money-ink: #256abf;
+    --m-cal:    #4a3aa7;  --m-cal-ink:   #4a3aa7;
+    --m-food:   #eb6834;  --m-food-ink:  #b8451a;
+    --m-fit:    #1baf7a;  --m-fit-ink:   #0e7a54;
+    --m-habit:  #e87ba4;  --m-habit-ink: #b83566;
+    --m-goal:   #eda100;  --m-goal-ink:  #8a5c00;
+    --m-set:    #52514e;  --m-set-ink:   #3a3a37;
+    /* --mod is declared HERE AND NOWHERE ELSE. Dark only redefines --m-*. */
+    --mod: var(--m-home); --mod-ink: var(--m-home-ink);
+    --mod-a-line: 30%; --mod-a-tint: 6%; --mod-a-glow: 8%;
+    --btn-label: #ffffff;
+    --muted-ink: #6f6d67;
+    --rim-inset: inset 0 1px 0 rgba(255,255,255,0.85);
   }
   @media (prefers-color-scheme: dark) {
     :root:where(:not([data-theme="light"])) {
@@ -86,10 +102,23 @@
       --heat-2:    #1c5cab;
       --heat-3:    #2a78d6;
       --heat-4:    #6da7ec;
-      --shadow-sm: 0 1px 2px rgba(0,0,0,0.35), 0 4px 14px rgba(0,0,0,0.25);
-      --shadow-md: 0 2px 6px rgba(0,0,0,0.45), 0 14px 36px rgba(0,0,0,0.4);
       --glow-a: rgba(57,135,229,0.06);
       --glow-b: rgba(25,158,112,0.04);
+      --m-home:   #3987e5;  --m-home-ink:  #5598e7;
+      --m-money:  #3987e5;  --m-money-ink: #5598e7;
+      --m-cal:    #9085e9;  --m-cal-ink:   #9085e9;
+      --m-food:   #d95926;  --m-food-ink:  #eb6834;
+      --m-fit:    #199e70;  --m-fit-ink:   #1baf7a;
+      --m-habit:  #d55181;  --m-habit-ink: #e87ba4;
+      --m-goal:   #c98500;  --m-goal-ink:  #eda100;
+      --m-set:    #c3c2b7;  --m-set-ink:   #d6d5cd;
+      --mod-a-line: 38%; --mod-a-tint: 9%; --mod-a-glow: 11%;
+      --btn-label: #0b0b0b;
+      --muted-ink: #a8a69d;
+      --rim-inset: inset 0 1px 0 rgba(255,255,255,0.05);
+      --shadow-xs: 0 1px 1px rgba(0,0,0,0.40);
+      --shadow-sm: 0 1px 1.5px rgba(0,0,0,0.50), 0 3px 8px -2px rgba(0,0,0,0.45), 0 10px 24px -8px rgba(0,0,0,0.50);
+      --shadow-md: 0 2px 4px rgba(0,0,0,0.55), 0 10px 24px -6px rgba(0,0,0,0.50), 0 28px 56px -20px rgba(0,0,0,0.60);
     }
   }
   :root[data-theme="dark"] {
@@ -123,10 +152,23 @@
     --heat-2:    #1c5cab;
     --heat-3:    #2a78d6;
     --heat-4:    #6da7ec;
-    --shadow-sm: 0 1px 2px rgba(0,0,0,0.35), 0 4px 14px rgba(0,0,0,0.25);
-    --shadow-md: 0 2px 6px rgba(0,0,0,0.45), 0 14px 36px rgba(0,0,0,0.4);
     --glow-a: rgba(57,135,229,0.06);
     --glow-b: rgba(25,158,112,0.04);
+    --m-home:   #3987e5;  --m-home-ink:  #5598e7;
+    --m-money:  #3987e5;  --m-money-ink: #5598e7;
+    --m-cal:    #9085e9;  --m-cal-ink:   #9085e9;
+    --m-food:   #d95926;  --m-food-ink:  #eb6834;
+    --m-fit:    #199e70;  --m-fit-ink:   #1baf7a;
+    --m-habit:  #d55181;  --m-habit-ink: #e87ba4;
+    --m-goal:   #c98500;  --m-goal-ink:  #eda100;
+    --m-set:    #c3c2b7;  --m-set-ink:   #d6d5cd;
+    --mod-a-line: 38%; --mod-a-tint: 9%; --mod-a-glow: 11%;
+    --btn-label: #0b0b0b;
+    --muted-ink: #a8a69d;
+    --rim-inset: inset 0 1px 0 rgba(255,255,255,0.05);
+    --shadow-xs: 0 1px 1px rgba(0,0,0,0.40);
+    --shadow-sm: 0 1px 1.5px rgba(0,0,0,0.50), 0 3px 8px -2px rgba(0,0,0,0.45), 0 10px 24px -8px rgba(0,0,0,0.50);
+    --shadow-md: 0 2px 4px rgba(0,0,0,0.55), 0 10px 24px -6px rgba(0,0,0,0.50), 0 28px 56px -20px rgba(0,0,0,0.60);
   }
 
   /* ================= Base ================= */
@@ -401,6 +443,160 @@
   .prep-day .pmeal button { margin-left: auto; }
   .goal-item { padding: 12px 2px; border-bottom: 1px solid var(--border); }
   .goal-item:last-child { border-bottom: none; }
+
+  /* ================================================================
+     v3 "Personal OS" — module identity layer (appended last on purpose:
+     no existing rule is edited; deleting this block reverts the revamp).
+       --mod      = fills, rails, washes, glows   (saturated)
+       --mod-ink  = anything the eye must READ    (contrast-safe both themes)
+       --accent & friends = data marks. Never touched below.
+     ================================================================ */
+  :root[data-module="home"],     .navpill[data-mod="home"],     [data-accent="home"]     { --mod: var(--m-home);  --mod-ink: var(--m-home-ink); }
+  :root[data-module="money"],    .navpill[data-mod="money"],    [data-accent="money"]    { --mod: var(--m-money); --mod-ink: var(--m-money-ink); }
+  :root[data-module="calendar"], .navpill[data-mod="calendar"], [data-accent="calendar"] { --mod: var(--m-cal);   --mod-ink: var(--m-cal-ink); }
+  :root[data-module="food"],     .navpill[data-mod="food"],     [data-accent="food"]     { --mod: var(--m-food);  --mod-ink: var(--m-food-ink); }
+  :root[data-module="fitness"],  .navpill[data-mod="fitness"],  [data-accent="fitness"]  { --mod: var(--m-fit);   --mod-ink: var(--m-fit-ink); }
+  :root[data-module="habits"],   .navpill[data-mod="habits"],   [data-accent="habits"]   { --mod: var(--m-habit); --mod-ink: var(--m-habit-ink); }
+  :root[data-module="goals"],    .navpill[data-mod="goals"],    [data-accent="goals"]    { --mod: var(--m-goal);  --mod-ink: var(--m-goal-ink); }
+  :root[data-module="settings"], .navpill[data-mod="settings"], [data-accent="settings"] { --mod: var(--m-set);   --mod-ink: var(--m-set-ink); }
+
+  :root, [data-accent], [data-mod] {
+    --mod-soft:   color-mix(in srgb, var(--mod) 11%, transparent);
+    --mod-soft-2: color-mix(in srgb, var(--mod) 22%, transparent);
+    --mod-line:   color-mix(in srgb, var(--mod) var(--mod-a-line), transparent);
+    --mod-tint:   color-mix(in srgb, var(--mod) var(--mod-a-tint), var(--surface));
+    --mod-glow:   color-mix(in srgb, var(--mod) var(--mod-a-glow), transparent);
+  }
+
+  body { line-height: 1.55; accent-color: var(--mod); text-rendering: optimizeLegibility; }
+  body::before {
+    background:
+      radial-gradient(1100px 480px at 12% -12%, var(--mod-glow), transparent 68%),
+      radial-gradient(820px 420px at 88% -8%, color-mix(in srgb, var(--mod) 4%, transparent), transparent 70%),
+      linear-gradient(to bottom, color-mix(in srgb, var(--mod) 3%, transparent), transparent 360px);
+  }
+  ::selection { background: var(--mod-soft-2); color: var(--text); }
+  html { scrollbar-color: var(--surface-3) transparent; scrollbar-width: thin; }
+  :focus-visible { outline: 2px solid var(--mod-ink); outline-offset: 2px; border-radius: 8px; }
+  .app { padding-bottom: 96px; }
+  @supports (padding: max(0px)) { .app { padding-bottom: max(96px, calc(env(safe-area-inset-bottom) + 84px)); } }
+  .btn, .iconbtn, .navpill, .subtab, tbody tr, .tile, .acct-card, .check, .chip, .listrow, .cal-cell, .prep-day, .src {
+    transition: background .12s cubic-bezier(.22,.61,.36,1), border-color .12s cubic-bezier(.22,.61,.36,1),
+                color .12s cubic-bezier(.22,.61,.36,1), box-shadow .18s cubic-bezier(.22,.61,.36,1),
+                transform .18s cubic-bezier(.22,.61,.36,1), opacity .18s cubic-bezier(.22,.61,.36,1);
+  }
+  h1,h2,h3,h4 { letter-spacing: -0.018em; text-wrap: balance; }
+  .hint, .m-msg, .footer-note, .empty { text-wrap: pretty; }
+
+  .hint, .footer-note, .brand .sub, .heat-legend { color: var(--muted-ink); }
+  .tile .t-label, th, .cal-dow, .prep-day h4 { color: var(--muted-ink); }
+  .listrow.done .name, .empty { color: var(--text-2); }
+
+  .topwrap {
+    background: color-mix(in srgb, var(--page) 82%, transparent);
+    backdrop-filter: blur(16px) saturate(1.2); -webkit-backdrop-filter: blur(16px) saturate(1.2);
+    margin-bottom: 16px;
+  }
+  @supports (animation-timeline: scroll()) {
+    @keyframes topLift { from { box-shadow: 0 0 0 rgba(0,0,0,0); } to { box-shadow: var(--shadow-sm); } }
+    .topwrap { animation: topLift linear both; animation-timeline: scroll(); animation-range: 0 72px; }
+  }
+  .brand .logo {
+    border-radius: 12px;
+    background: linear-gradient(140deg, var(--mod), color-mix(in srgb, var(--mod) 35%, var(--m-fit)));
+    box-shadow: var(--shadow-sm), inset 0 1px 0 rgba(255,255,255,.35),
+                0 6px 16px -6px color-mix(in srgb, var(--mod) 55%, transparent);
+  }
+  .iconbtn { border-radius: 11px; box-shadow: var(--shadow-xs), var(--rim-inset); }
+  .iconbtn:hover { border-color: var(--mod-line); color: var(--mod-ink); background: var(--mod-tint); box-shadow: var(--shadow-sm); transform: translateY(-1px); }
+  .iconbtn:active { transform: scale(.94); }
+  .iconbtn.on { background: var(--mod-soft); border-color: var(--mod-line); color: var(--mod-ink); }
+
+  nav.modules {
+    gap: 3px; margin-top: 12px;
+    background: color-mix(in srgb, var(--text) 5%, var(--surface-2));
+    border: 1px solid var(--border);
+    box-shadow: inset 0 1px 2px color-mix(in srgb, var(--text) 6%, transparent);
+    scroll-snap-type: x proximity;
+  }
+  .navpill { position: relative; scroll-snap-align: center; }
+  .navpill svg { color: var(--mod-ink); opacity: .72; }
+  .navpill:hover { color: var(--mod-ink); background: var(--mod-soft); }
+  .navpill:hover svg { opacity: 1; }
+  .navpill:active { transform: scale(.97); }
+  .navpill[aria-selected="true"] {
+    background: var(--surface); color: var(--mod-ink);
+    box-shadow: 0 1px 2px color-mix(in srgb, var(--text) 10%, transparent),
+                0 6px 14px -6px color-mix(in srgb, var(--mod) 45%, transparent),
+                inset 0 0 0 1px var(--mod-line), var(--rim-inset);
+  }
+  .navpill[aria-selected="true"] svg { opacity: 1; }
+
+  .subtab { padding: 7px 13px; border-radius: var(--r-full); }
+  .subtab:hover { background: var(--mod-soft); color: var(--mod-ink); }
+  .subtab[aria-selected="true"] { background: var(--mod-soft); color: var(--mod-ink); box-shadow: inset 0 0 0 1px var(--mod-line); }
+
+  .card, .modal, .toast, .acct-card, .prep-day { box-shadow: var(--shadow-sm), var(--rim-inset); }
+  .modal { box-shadow: var(--shadow-md), var(--rim-inset); }
+  .tile {
+    background: linear-gradient(180deg, var(--surface), var(--mod-tint));
+    box-shadow: var(--shadow-sm), var(--rim-inset);
+  }
+  .tile:hover { transform: translateY(-1px); box-shadow: var(--shadow-md), var(--rim-inset); }
+
+  .card[data-accent] { box-shadow: inset 3px 0 0 var(--mod), var(--shadow-sm), var(--rim-inset); }
+  .card[data-accent] > .card-head > svg { color: var(--mod-ink); }
+  .home-grid > .card[data-accent]:hover { box-shadow: inset 3px 0 0 var(--mod), var(--shadow-md), var(--rim-inset); }
+
+  .src {
+    display: inline-flex; align-items: center; gap: 5px; flex: none;
+    font-size: 11px; font-weight: 640; letter-spacing: .05em; text-transform: uppercase;
+    padding: 2.5px 9px; border-radius: var(--r-full); white-space: nowrap;
+    color: var(--mod-ink); background: var(--mod-soft); border: 1px solid var(--mod-line);
+  }
+  .src svg { width: 11px; height: 11px; }
+  a.src, button.src { cursor: pointer; }
+  button.src:hover, a.src:hover { background: var(--mod-soft-2); }
+
+  .btn.primary, .btn.primary:hover {
+    background: var(--mod-ink); border-color: var(--mod-ink); color: var(--btn-label);
+    box-shadow: 0 1px 2px color-mix(in srgb, var(--mod-ink) 45%, transparent), inset 0 1px 0 rgba(255,255,255,.22);
+  }
+  .btn.primary:hover { filter: brightness(1.07); }
+  .btn.primary:active { filter: brightness(.96); }
+  .btn.danger.primary { color: var(--btn-label); }
+  .btn:hover { border-color: var(--mod-line); background: var(--mod-tint); }
+  .btn.ghost:hover { background: var(--mod-soft); color: var(--mod-ink); border-color: transparent; }
+  .chip:hover { border-color: var(--mod-line); color: var(--mod-ink); background: var(--mod-soft); }
+  input:focus, select:focus, textarea:focus { outline-color: var(--mod-ink); border-color: var(--mod-ink); }
+  input.bal:focus { border-color: var(--mod-ink); }
+
+  .banner { background: var(--mod-soft); border-color: var(--mod-line); }
+  .banner svg { color: var(--mod-ink); }
+  .callout { border-left-color: var(--mod); }
+  .cal-ev { background: var(--mod-soft); }
+  .cal-cell.today { border-color: var(--mod); box-shadow: inset 0 0 0 1px var(--mod); }
+  .cal-cell.today .dnum { color: var(--mod-ink); }
+  .rangebar button.on { color: var(--mod-ink); box-shadow: var(--shadow-xs), inset 0 0 0 1px var(--mod-line); }
+
+  body.private .money { color: var(--text-2); letter-spacing: .1em; font-variant-numeric: tabular-nums; }
+  body.private .hero .big .money { letter-spacing: .06em; }
+
+  @media (max-width: 560px) {
+    nav.modules {
+      -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 22px), transparent);
+              mask-image: linear-gradient(to right, #000 calc(100% - 22px), transparent);
+    }
+  }
+  @media (max-width: 480px) {
+    .topwrap { padding: 10px 14px 8px; }
+    .brand .sub { display: none; }
+    .brand h1 { font-size: 15px; }
+    .brand .logo { width: 34px; height: 34px; border-radius: 11px; }
+    .iconbtn { width: 34px; height: 34px; }
+    .app { padding-left: 14px; padding-right: 14px; }
+    .card { padding: 15px; }
+  }
 </style>
 </head>
 <body>
@@ -539,7 +735,7 @@
       settings: {
         symbol: "$", reminderDays: 7, theme: "auto", privacy: false, goalNW: 0, range: "all", lockNudgeDismissed: false,
         modules: { money: true, calendar: true, food: true, fitness: true, habits: true, goals: true },
-        macros: { cal: 2400, p: 180, c: 250, f: 70 },
+        macros: { cal: 2400, p: 180, c: 250, f: 70, bumpCal: 0, bumpP: 0 },
         workoutGoal: 4,
       },
       funds: [
@@ -561,7 +757,7 @@
       income: { sources: [], shiftKeyword: "shift, work", shiftWage: 0, shiftHours: 8, spendEst: 0, taxState: "TX", filing: "single", taxOn: true },
       calendar: { events: [], imported: null, sourceName: "" },
       fitness: { workouts: [], gymKeyword: "gym, workout, lift", dismissed: [] },
-      habits: { list: [], log: {} },
+      habits: { list: [], log: {}, autoDone: {} },
       goals: [],
     };
   }
@@ -591,7 +787,7 @@
       s.settings.goalNW = num(t.goalNW);
       s.settings.range = ["3m", "6m", "1y", "all"].includes(t.range) ? t.range : "all";
       if (t.modules && typeof t.modules === "object") for (const k of Object.keys(s.settings.modules)) if (k in t.modules) s.settings.modules[k] = !!t.modules[k];
-      if (t.macros && typeof t.macros === "object") for (const k of ["cal", "p", "c", "f"]) if (Number.isFinite(+t.macros[k])) s.settings.macros[k] = Math.max(0, Math.round(+t.macros[k]));
+      if (t.macros && typeof t.macros === "object") for (const k of ["cal", "p", "c", "f", "bumpCal", "bumpP"]) if (Number.isFinite(+t.macros[k])) s.settings.macros[k] = Math.max(0, Math.round(+t.macros[k]));
       s.settings.workoutGoal = Number.isFinite(+t.workoutGoal) ? clamp(Math.round(+t.workoutGoal), 1, 14) : 4;
     }
     s.welcomed = !!o.welcomed;
@@ -740,9 +936,14 @@
     }
     // habits
     if (o.habits && typeof o.habits === "object") {
+      const AUTO_KEYS = ["", "meal_logged", "workout", "money_checkin", "protein_hit", "groceries_cleared"];
       if (Array.isArray(o.habits.list)) s.habits.list = o.habits.list.filter((h) => h && typeof h === "object").map((h) => ({
         id: clean(h.id || uid(), 40) || uid(), name: clean(h.name || "Habit", 60), emoji: clean(h.emoji || "✅", 4) || "✅",
+        autoKey: AUTO_KEYS.includes(h.autoKey) ? h.autoKey : "",
       }));
+      if (o.habits.autoDone && typeof o.habits.autoDone === "object") {
+        for (const d of Object.keys(o.habits.autoDone)) if (parseDate(d) && Array.isArray(o.habits.autoDone[d])) s.habits.autoDone[String(d).slice(0, 10)] = o.habits.autoDone[d].map(String).slice(0, 40);
+      }
       if (o.habits.log && typeof o.habits.log === "object") {
         const ids = new Set(s.habits.list.map((h) => h.id));
         for (const d of Object.keys(o.habits.log)) if (parseDate(d) && Array.isArray(o.habits.log[d])) s.habits.log[String(d).slice(0, 10)] = o.habits.log[d].map(String).filter((x) => ids.has(x));
@@ -753,6 +954,7 @@
       s.goals = o.goals.filter((g) => g && typeof g === "object").map((g) => ({
         id: clean(g.id || uid(), 40) || uid(), name: clean(g.name || "Goal", 80),
         unit: clean(g.unit || "", 20), target: num(g.target), current: num(g.current),
+        source: clean(g.source || "", 40),
         due: parseDate(g.due) ? String(g.due).slice(0, 10) : null,
       }));
     }
@@ -1182,6 +1384,7 @@
     paintNav();
     view.classList.remove("anim"); void view.offsetWidth; view.classList.add("anim");
     const m = nav.mod;
+    document.documentElement.setAttribute("data-module", m);
     if (m === "home") renderHome();
     else if (m === "money") renderMoney();
     else if (m === "calendar") renderCalendar();
@@ -1436,6 +1639,153 @@
       (catItems.length ? '<div class="card"><div class="card-head"><h3>Monthly cost by category</h3></div>' + hBars(catItems, (v) => money(v)) + "</div>" : "");
   }
 
+
+  // ================= Interlink engine =================
+  // Auto-tracked goals: goal.source drives "current" from live app data.
+  function goalCurrent(g) {
+    const s = g.source || "";
+    if (s === "networth") return netWorth();
+    if (s === "portfolio") return portfolioValue();
+    if (s.startsWith("account:")) { const a = state.accounts.find((x) => x.id === s.slice(8)); return a ? num(a.balance) : num(g.current); }
+    if (s === "workouts_week") return new Set(workoutsInWeek(0).map((w) => w.date)).size;
+    if (s === "workouts_month") { const mk = todayISO().slice(0, 7); return new Set(state.fitness.workouts.filter((w) => w.date.slice(0, 7) === mk).map((w) => w.date)).size; }
+    if (s.startsWith("habit:")) return habitStreak(s.slice(6));
+    return num(g.current);
+  }
+  const goalIsMoney = (g) => ["networth", "portfolio"].includes(g.source) || (g.source || "").startsWith("account:");
+  const goalAccent = (g) => goalIsMoney(g) ? "money" : (g.source || "").startsWith("workouts") ? "fitness" : (g.source || "").startsWith("habit:") ? "habits" : "goals";
+
+  // Habits that check themselves when the linked action happens elsewhere.
+  const AUTO_HABIT_LABELS = { meal_logged: "I log a meal", workout: "I log a workout", money_checkin: "I do a money check-in", protein_hit: "I hit my protein target", groceries_cleared: "the grocery list is cleared" };
+  function autoHabitMet(key, date) {
+    if (key === "meal_logged") return state.food.meals.some((m) => m.date === date);
+    if (key === "workout") return state.fitness.workouts.some((w) => w.date === date);
+    if (key === "money_checkin") return state.snapshots.some((p) => p.date === date);
+    if (key === "protein_hit") { const p = state.food.meals.filter((m) => m.date === date).reduce((s2, m) => s2 + m.p, 0); return p >= effMacroTargets(date).p && p > 0; }
+    if (key === "groceries_cleared") return state.food.groceries.length > 0 && state.food.groceries.every((gx) => gx.done);
+    return false;
+  }
+  function autoTickHabits(date) {
+    const d = date || todayISO();
+    if (!state.habits.log[d]) state.habits.log[d] = [];
+    if (!state.habits.autoDone[d]) state.habits.autoDone[d] = [];
+    let ticked = 0;
+    state.habits.list.forEach((h) => {
+      if (!h.autoKey) return;
+      if (state.habits.log[d].includes(h.id)) return;
+      if (state.habits.autoDone[d].includes(h.id)) return; // user un-checked after auto — respect it
+      if (autoHabitMet(h.autoKey, d)) {
+        state.habits.log[d].push(h.id);
+        state.habits.autoDone[d].push(h.id);
+        ticked++;
+        toast("✅ Auto-checked: " + h.name);
+      }
+    });
+    return ticked;
+  }
+
+  // Training-day macro bump: workout logged that day raises the targets.
+  const hasWorkout = (date) => state.fitness.workouts.some((w) => w.date === date);
+  function effMacroTargets(date) {
+    const m = state.settings.macros;
+    const bump = (num(m.bumpCal) || num(m.bumpP)) && hasWorkout(date);
+    return { cal: m.cal + (bump ? num(m.bumpCal) : 0), p: m.p + (bump ? num(m.bumpP) : 0), c: m.c, f: m.f, bumped: !!bump };
+  }
+
+  // Prep plan -> one-tap logging. "Lunch — 🍔 Name" strings resolve to macros.
+  function plannedMealsFor(dateIso) {
+    const d = parseDate(dateIso); if (!d) return [];
+    const day = DAYS[(d.getDay() + 6) % 7];
+    const list = state.food.prep[day] || [];
+    const logged = new Set(state.food.meals.filter((m) => m.date === dateIso).map((m) => m.slot));
+    return list.map((raw) => {
+      const m = /^(Breakfast|Lunch|Dinner|Snack)\s+—\s+(.*)$/.exec(raw);
+      const slot = m ? m[1] : "Dinner";
+      const name = (m ? m[2] : raw).replace(/^🍔\s*/, "").trim();
+      return { slot, name, raw };
+    }).filter((p) => p.name && !logged.has(p.slot));
+  }
+  function resolvePlannedMacros(name) {
+    const q = name.toLowerCase().trim();
+    const lib = state.food.library.find((l) => l.name.toLowerCase() === q);
+    if (lib) return { cal: lib.cal, p: lib.p, c: lib.c, f: lib.f, ok: true };
+    const cf = state.food.customFoods.find((c) => c.name.toLowerCase() === q);
+    if (cf) return { cal: cf.cal, p: cf.p, c: cf.c, f: cf.f, ok: true };
+    const parsed = parseMealText(name);
+    if (parsed.items.some((i) => i.ok)) return { cal: parsed.totals.cal, p: parsed.totals.p, c: parsed.totals.c, f: parsed.totals.f, ok: true };
+    return { ok: false };
+  }
+
+  // Week in Review: last complete Mon-Sun, purely derived.
+  function weekReview() {
+    const wb = weekBounds(-1);
+    const snapsIn = sortedSnaps().filter((p) => p.date >= wb.a && p.date <= wb.b);
+    const snapBefore = sortedSnaps().filter((p) => p.date < wb.a).pop();
+    const moneyDelta = (snapsIn.length && snapBefore) ? snapsIn[snapsIn.length - 1].value - snapBefore.value
+      : (snapsIn.length >= 2 ? snapsIn[snapsIn.length - 1].value - snapsIn[0].value : null);
+    const shifts = state.calendar.events.filter((e) => e.date >= wb.a && e.date <= wb.b && isShift(e));
+    const earned = state.income.shiftWage > 0 ? shifts.reduce((s2, e) => s2 + shiftPay(e), 0) : null;
+    const woDays = new Set(state.fitness.workouts.filter((w) => w.date >= wb.a && w.date <= wb.b).map((w) => w.date)).size;
+    let habitPct = null;
+    if (state.habits.list.length) {
+      let done = 0;
+      for (let i = 0; i < 7; i++) { const d = addDaysISO(wb.a, i); done += (state.habits.log[d] || []).filter((id) => state.habits.list.some((h) => h.id === id)).length; }
+      habitPct = Math.round((done / (state.habits.list.length * 7)) * 100);
+    }
+    const mealDays = new Set(state.food.meals.filter((m) => m.date >= wb.a && m.date <= wb.b).map((m) => m.date)).size;
+    const any = moneyDelta !== null || earned !== null || woDays > 0 || habitPct !== null || mealDays > 0;
+    return { wb, moneyDelta, earned, shiftCount: shifts.length, woDays, habitPct, mealDays, any };
+  }
+
+  // Universal quick-add: one input routes natural language to the right module.
+  function parseQuickAdd(text) {
+    const t = String(text || "").trim();
+    if (!t) return null;
+    // stocks: "VOO 531.20"
+    const sm = /^([A-Za-z.]{1,6})\s+\$?(\d+(?:\.\d+)?)$/.exec(t);
+    if (sm) {
+      const h = state.stocks.holdings.find((x) => x.ticker.toLowerCase() === sm[1].toLowerCase());
+      if (h) {
+        const price = Math.round(+sm[2] * 100) / 100;
+        return { kind: "stock", icon: "chart", accent: "money", preview: h.ticker + " price → " + (priv() ? sym() + MASK : moneyTxt(price)),
+          commit: () => { h.price = price; h.updated = todayISO(); const mv = Math.round(portfolioValue() * 100) / 100; state.stocks.history = state.stocks.history.filter((p) => p.date !== todayISO()); state.stocks.history.push({ date: todayISO(), value: mv }); state.stocks.history.sort((a, b) => a.date < b.date ? -1 : 1); syncLinkedAccount(); return h.ticker + " updated — portfolio " + moneyTxt(mv); } };
+      }
+    }
+    // workout: "legs 45", "gym", "ran 30"
+    const wm = /^(push|pull|legs?|upper|lower|full\s*body|cardio|sports?|mobility|gym|lift|ran|run|workout)\b\s*(\d+)?\s*(?:min(?:utes)?)?$/i.exec(t);
+    if (wm) {
+      const map = { leg: "Legs", legs: "Legs", "full body": "Full body", fullbody: "Full body", gym: "Other", lift: "Other", ran: "Cardio", run: "Cardio", workout: "Other", sport: "Sports", sports: "Sports" };
+      const raw = wm[1].toLowerCase().replace(/\s+/g, " ");
+      const type = map[raw] || raw.charAt(0).toUpperCase() + raw.slice(1);
+      const min = wm[2] ? +wm[2] : 60;
+      return { kind: "workout", icon: "fitness", accent: "fitness", preview: "Log workout — " + type + " · " + min + " min",
+        commit: () => { state.fitness.workouts.push({ id: uid(), date: todayISO(), type, min, notes: "" }); autoTickHabits(todayISO()); return "Workout logged 💪"; } };
+    }
+    // groceries: "buy chicken, rice"
+    const gm = /^(?:buy|get|groceries?:?)\s+(.+)$/i.exec(t);
+    if (gm) {
+      const items = gm[1].split(/,| and /i).map((x) => x.trim()).filter(Boolean).slice(0, 12);
+      if (items.length) return { kind: "grocery", icon: "cart", accent: "food", preview: "Add to groceries: " + items.join(", "),
+        commit: () => { items.forEach((n) => state.food.groceries.push({ id: uid(), name: n.slice(0, 80), cat: "", done: false })); return items.length + " item" + (items.length === 1 ? "" : "s") + " added to groceries"; } };
+    }
+    // habit toggle by name
+    const hq = t.toLowerCase();
+    const habit = state.habits.list.find((h) => h.name.toLowerCase() === hq) || state.habits.list.find((h) => h.name.toLowerCase().includes(hq) && hq.length >= 3);
+    if (habit) {
+      const done = (state.habits.log[todayISO()] || []).includes(habit.id);
+      return { kind: "habit", icon: "habit", accent: "habits", preview: (done ? "Un-check" : "Check off") + " habit — " + habit.emoji + " " + habit.name,
+        commit: () => { const d = todayISO(); if (!state.habits.log[d]) state.habits.log[d] = []; const arr = state.habits.log[d]; const ix = arr.indexOf(habit.id); if (ix >= 0) arr.splice(ix, 1); else arr.push(habit.id); return habit.name + (ix >= 0 ? " un-checked" : " ✓"); } };
+    }
+    // meal (default): natural language via the food parser
+    const parsed = parseMealText(t);
+    if (parsed.items.some((i) => i.ok)) {
+      const names = parsed.items.filter((i) => i.ok).map((i) => i.label);
+      const slotGuess = (() => { const h = new Date().getHours(); return h < 10 ? "Breakfast" : h < 15 ? "Lunch" : h < 21 ? "Dinner" : "Snack"; })();
+      return { kind: "meal", icon: "food", accent: "food", preview: "Log " + slotGuess.toLowerCase() + " — " + parsed.totals.cal + " cal · " + parsed.totals.p + "p",
+        commit: () => { state.food.meals.push({ id: uid(), date: todayISO(), slot: slotGuess, name: names.slice(0, 3).join(", ").slice(0, 80), cal: parsed.totals.cal, p: parsed.totals.p, c: parsed.totals.c, f: parsed.totals.f, desc: t.slice(0, 200) }); autoTickHabits(todayISO()); return "Logged " + parsed.totals.cal + " cal · " + parsed.totals.p + "g protein"; } };
+    }
+    return { kind: "none", icon: "info", accent: "home", preview: 'Try "2 eggs and toast", "legs 45", "buy chicken, rice", "VOO 530", or a habit name', commit: null };
+  }
 
   // ================= Tax estimation (offline, all states) =================
   // Rough planning estimates for W-2 wages (2025-law figures). Number = flat rate on
@@ -1828,7 +2178,7 @@
       '<div class="card"><div class="card-head"><h3>Income sources</h3><span class="hint">salary, side gigs, anything recurring</span><div class="spacer"></div>' +
       '<button class="btn primary sm" data-action="inc-add">' + I("plus", 13) + " Add source</button></div>" +
       (srcRows || '<div class="empty"><div class="big">💵</div><div>Add what you earn — hourly, salary, or per shift.</div><button class="btn primary sm" data-action="inc-add">' + I("plus", 13) + " Add income source</button></div>") + "</div>" +
-      '<div class="card"><div class="card-head"><h3>Shifts from your calendar</h3><div class="spacer"></div><button class="btn ghost sm" data-action="go-mod" data-arg="calendar">Calendar ' + I("chev", 12) + "</button></div>" +
+      '<div class="card"><div class="card-head"><h3>Shifts</h3><span class="src" data-accent="calendar">' + I("calendar", 11) + ' from Calendar</span><div class="spacer"></div><button class="btn ghost sm" data-action="go-mod" data-arg="calendar">Calendar ' + I("chev", 12) + "</button></div>" +
       '<div class="setrow"><span class="lbl"><b>Shift keywords</b><span class="hint">events whose title contains any of these count as shifts (comma-separated)</span></span><input data-action="inc-kw" value="' + esc(inc.shiftKeyword) + '" style="max-width:220px"></div>' +
       '<div class="setrow"><span class="lbl"><b>Hourly wage</b></span><input type="number" min="0" step="0.25" data-action="inc-wage" value="' + (priv() ? "" : num(inc.shiftWage)) + '"' + (priv() ? ' readonly placeholder="hidden"' : "") + ' style="max-width:110px"></div>' +
       '<div class="setrow"><span class="lbl"><b>Default shift length</b><span class="hint">hours, used when an event has no end time</span></span><input type="number" min="0.5" step="0.5" data-action="inc-hrs" value="' + num(inc.shiftHours) + '" style="max-width:90px"></div>' +
@@ -2221,7 +2571,7 @@
     const d = nav.foodDate;
     const meals = state.food.meals.filter((m) => m.date === d);
     const tot = meals.reduce((s, m) => ({ cal: s.cal + m.cal, p: s.p + m.p, c: s.c + m.c, f: s.f + m.f }), { cal: 0, p: 0, c: 0, f: 0 });
-    const mt = state.settings.macros;
+    const mt = effMacroTargets(d);
     const isToday = d === todayISO();
     const bySlot = {};
     MEAL_SLOTS.forEach((s) => { bySlot[s] = meals.filter((m) => m.slot === s); });
@@ -2235,6 +2585,8 @@
     }).join("");
     const quick = state.food.library.slice(0, 8).map((l) =>
       '<button class="chip" data-action="meal-quick" data-id="' + esc(l.id) + '">' + I("plus", 12) + " " + esc(l.name) + "</button>").join("");
+    const planned = plannedMealsFor(d).map((p, i) =>
+      '<button class="chip" data-accent="food" data-action="plan-log" data-id="' + esc(d) + "|" + i + '">🍽️ ' + esc(p.slot) + ": " + esc(p.name.slice(0, 26)) + ' <b style="color:var(--mod-ink)">log it</b></button>').join("");
     return '<div class="card"><div class="card-head"><h3>Meals & macros</h3><div class="spacer"></div>' +
       '<span class="day-nav"><button class="iconbtn" style="width:30px;height:30px" data-action="food-day" data-arg="-1">' + I("chevl", 14) + "</button>" +
       '<span class="cur">' + (isToday ? "Today" : esc(fmtDate(d))) + "</span>" +
@@ -2245,7 +2597,9 @@
       macroMeter("Protein (g)", tot.p, mt.p, "var(--fund-1)") +
       macroMeter("Carbs (g)", tot.c, mt.c, "var(--fund-2)") +
       macroMeter("Fat (g)", tot.f, mt.f, "var(--fund-3)") + "</div>" +
-      (quick ? '<div style="margin-top:14px; display:flex; gap:7px; flex-wrap:wrap; align-items:center;"><span class="hint">Quick log:</span>' + quick + "</div>" : "") +
+      (planned ? '<div style="margin-top:14px; display:flex; gap:7px; flex-wrap:wrap; align-items:center;"><span class="src" data-accent="food">' + I("food", 11) + ' from Prep plan</span>' + planned + "</div>" : "") +
+      (quick ? '<div style="margin-top:' + (planned ? "8" : "14") + 'px; display:flex; gap:7px; flex-wrap:wrap; align-items:center;"><span class="hint">Quick log:</span>' + quick + "</div>" : "") +
+      (mt.bumped ? '<div class="hint" style="margin-top:10px">💪 Training day — targets bumped +' + num(state.settings.macros.bumpCal) + " cal / +" + num(state.settings.macros.bumpP) + "g protein</div>" : "") +
       (meals.length ? slotHtml : '<div class="empty" style="margin-top:14px"><div class="big">🍽️</div><div>Nothing logged ' + (isToday ? "today" : "this day") + ' yet.</div><button class="btn primary sm" data-action="meal-add">' + I("plus", 13) + " Log a meal</button></div>") +
       '<div class="callout">' + I("info", 14) + "<span>Set your calorie & macro targets in Settings. Save frequent meals to the Library for one-tap logging.</span></div></div>";
   }
@@ -2341,7 +2695,7 @@
         const fs2 = freeSlotSuggestions();
         if (!state.calendar.events.length || !fs2.needed) return "";
         const rows = fs2.slots.map((s2) => '<div class="listrow"><span class="hint" style="min-width:64px">' + esc(fmtShort(s2.date)) + '</span><span class="name">free ' + fmtMin(s2.from) + "–" + fmtMin(s2.to) + '</span><button class="btn sm" data-action="wo-add">' + I("plus", 12) + " Plan / log</button></div>").join("");
-        return '<div class="card"><div class="card-head"><h3>Time to train this week</h3><span class="hint">' + fs2.needed + " more day" + (fs2.needed === 1 ? "" : "s") + " to hit your goal — biggest calendar gaps:</span></div>" +
+        return '<div class="card"><div class="card-head"><h3>Time to train this week</h3><span class="src" data-accent="calendar">' + I("calendar", 11) + ' from Calendar</span><span class="hint">' + fs2.needed + " more day" + (fs2.needed === 1 ? "" : "s") + " to hit your goal — biggest calendar gaps:</span></div>" +
           (rows || '<div class="hint">This week looks packed — no 1h+ gaps found between 6 AM and 10 PM.</div>') + "</div>";
       })() +
       '<div class="card"><div class="card-head"><h3>Last 16 weeks</h3><span class="hint">Mon–Sun columns; darker = longer sessions.</span></div>' + heatmap(byDate, 16) + "</div>" +
@@ -2372,7 +2726,7 @@
       }
       return '<div class="listrow' + (on ? " done" : "") + '">' +
         '<button class="check ' + (on ? "on" : "") + '" data-action="habit-toggle" data-id="' + esc(h.id) + '" aria-label="Toggle ' + esc(h.name) + '">' + I("check", 12) + "</button>" +
-        '<span class="name">' + esc(h.emoji) + " " + esc(h.name) + "</span>" +
+        '<span class="name">' + esc(h.emoji) + " " + esc(h.name) + (h.autoKey ? ' <span class="src" data-accent="' + (h.autoKey === "workout" ? "fitness" : h.autoKey === "money_checkin" ? "money" : "food") + '" title="Auto-completes when ' + esc(AUTO_HABIT_LABELS[h.autoKey] || "") + '">' + I("spark", 10) + " auto</span>" : "") + "</span>" +
         '<span class="hint">' + dots + "</span>" +
         (st > 0 ? '<span class="streak">' + I("flame", 12) + st + "</span>" : "") +
         '<button class="btn sm ghost danger" data-action="habit-del" data-id="' + esc(h.id) + '">' + I("x", 13) + "</button></div>";
@@ -2387,13 +2741,15 @@
   // ================= GOALS module =================
   function renderGoals() {
     const rows = state.goals.map((g) => {
-      const p = g.target ? clamp((num(g.current) / num(g.target)) * 100, 0, 100) : 0;
+      const cur = goalCurrent(g);
+      const p = g.target ? clamp((cur / num(g.target)) * 100, 0, 100) : 0;
       const du = g.due ? daysUntil(g.due) : null;
       return '<div class="goal-item"><div style="display:flex; align-items:center; gap:10px; margin-bottom:7px;">' +
         "<b>" + esc(g.name) + "</b>" +
+        (g.source ? '<span class="src" data-accent="' + goalAccent(g) + '">' + I("spark", 10) + " auto</span>" : "") +
         (du != null ? '<span class="hint">' + (du >= 0 ? "due in " + du + "d" : Math.abs(du) + "d overdue") + "</span>" : "") +
         '<span class="spacer" style="margin-left:auto"></span>' +
-        '<span class="tnum" style="font-weight:650">' + num(g.current).toLocaleString() + " / " + num(g.target).toLocaleString() + " " + esc(g.unit || "") + "</span>" +
+        '<span class="tnum" style="font-weight:650">' + (goalIsMoney(g) ? (priv() ? sym() + MASK : moneyTxt(cur)) : cur.toLocaleString()) + " / " + (goalIsMoney(g) ? (priv() ? sym() + MASK : moneyTxt(num(g.target))) : num(g.target).toLocaleString()) + " " + esc(g.unit || "") + "</span>" +
         '<button class="btn sm ghost" data-action="goal-edit" data-id="' + esc(g.id) + '">' + I("pencil", 13) + "</button>" +
         '<button class="btn sm ghost danger" data-action="goal-del" data-id="' + esc(g.id) + '">' + I("trash", 13) + "</button></div>" +
         '<div class="bar ' + (p >= 100 ? "track-good" : "") + '"><span class="' + (p >= 100 ? "good" : "") + '" style="width:' + p.toFixed(1) + '%"></span></div></div>';
@@ -2416,7 +2772,7 @@
       let delta = "";
       if (last && prev) { const d = last.value - prev.value; delta = '<span class="pill ' + (d >= 0 ? "up" : "down") + '">' + (d >= 0 ? "▲" : "▼") + " " + esc(moneyTxt(Math.abs(d))) + "</span>"; }
       const age = lastSnapAgeDays();
-      cards += '<div class="card"><div class="card-head">' + I("wallet", 16) + "<h3>Money</h3><div class='spacer'></div><button class='btn ghost sm' data-action='go-mod' data-arg='money'>Open " + I("chev", 12) + "</button></div>" +
+      cards += '<div class="card" data-accent="money"><div class="card-head">' + I("wallet", 16) + "<h3>Money</h3><div class='spacer'></div><button class='btn ghost sm' data-action='go-mod' data-arg='money'>Open " + I("chev", 12) + "</button></div>" +
         '<div style="font-size:30px; font-weight:760; letter-spacing:-0.02em; line-height:1.1; margin-bottom:6px;">' + heroMoney(netWorth()) + "</div>" +
         '<div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">' + delta +
         (age === null ? '<span class="hint">no check-ins yet</span>' : '<span class="hint">checked in ' + (age === 0 ? "today" : age + "d ago") + "</span>") +
@@ -2427,9 +2783,9 @@
       const meals = state.food.meals.filter((m) => m.date === t);
       const cal = meals.reduce((s, m) => s + m.cal, 0);
       const p = meals.reduce((s, m) => s + m.p, 0);
-      const mt = state.settings.macros;
+      const mt = effMacroTargets(t);
       const groc = state.food.groceries.filter((g) => !g.done).length;
-      cards += '<div class="card"><div class="card-head">' + I("food", 16) + "<h3>Food</h3><div class='spacer'></div><button class='btn ghost sm' data-action='go-mod' data-arg='food'>Open " + I("chev", 12) + "</button></div>" +
+      cards += '<div class="card" data-accent="food"><div class="card-head">' + I("food", 16) + "<h3>Food</h3><div class='spacer'></div><button class='btn ghost sm' data-action='go-mod' data-arg='food'>Open " + I("chev", 12) + "</button></div>" +
         macroMeter("Calories today", cal, mt.cal, "var(--accent)") +
         '<div style="margin-top:10px">' + macroMeter("Protein (g)", p, mt.p, "var(--fund-1)") + "</div>" +
         '<div class="hint" style="margin-top:10px">' + meals.length + " meal" + (meals.length === 1 ? "" : "s") + " logged" + (groc ? " · " + groc + " groceries to get" : "") + "</div></div>";
@@ -2438,11 +2794,11 @@
       const goal = state.settings.workoutGoal || 4;
       const dtw = new Set(workoutsInWeek(0).map((w) => w.date)).size;
       const gp = state.settings.modules.calendar ? pastGymPrompt() : null;
-      cards += '<div class="card"><div class="card-head">' + I("fitness", 16) + "<h3>Fitness</h3><div class='spacer'></div><button class='btn ghost sm' data-action='go-mod' data-arg='fitness'>Open " + I("chev", 12) + "</button></div>" +
+      cards += '<div class="card" data-accent="fitness"><div class="card-head">' + I("fitness", 16) + "<h3>Fitness</h3><div class='spacer'></div><button class='btn ghost sm' data-action='go-mod' data-arg='fitness'>Open " + I("chev", 12) + "</button></div>" +
         '<div style="display:flex; gap:14px; align-items:center;">' + ring(clamp((dtw / goal) * 100, 0, 100), dtw >= goal ? "var(--good-vivid)" : "var(--accent)", 58) +
         "<div><b>" + dtw + " of " + goal + "</b> days this week<div class='hint'>keep the streak alive</div></div>" +
         '<span class="spacer" style="margin-left:auto"></span><button class="btn primary sm" data-action="wo-add">' + I("plus", 13) + " Log</button></div>" +
-        (gp ? '<div class="banner" style="margin:12px 0 0; padding:9px 12px;">' + I("fitness", 15) + "<span><b>" + esc(gp.title) + "</b> " + (gp.date === todayISO() ? "today" : esc(fmtShort(gp.date))) + " — did you make it?</span>" +
+        (gp ? '<div class="banner" style="margin:12px 0 0; padding:9px 12px;">' + I("fitness", 15) + "<span><b>" + esc(gp.title) + "</b> " + (gp.date === todayISO() ? "today" : esc(fmtShort(gp.date))) + ' — did you make it?</span><span class="src" data-accent="calendar">' + I("calendar", 11) + " from Calendar</span>" +
           '<span class="spacer"></span><button class="btn primary sm" data-action="gym-logit" data-id="' + esc(gp.date) + '">' + I("check", 13) + ' Log it</button>' +
           '<button class="btn ghost sm" data-action="gym-dismiss" data-id="' + esc(gp.date) + '">' + I("x", 13) + "</button></div>" : "") +
         "</div>";
@@ -2454,12 +2810,12 @@
         return '<div class="listrow' + (on ? " done" : "") + '" style="padding:7px 4px"><button class="check ' + (on ? "on" : "") + '" data-action="habit-toggle" data-id="' + esc(h.id) + '">' + I("check", 12) + '</button><span class="name">' + esc(h.emoji) + " " + esc(h.name) + "</span></div>";
       }).join("");
       const doneN = state.habits.list.filter((h) => done.includes(h.id)).length;
-      cards += '<div class="card"><div class="card-head">' + I("habit", 16) + "<h3>Habits today</h3><span class='pill " + (doneN >= state.habits.list.length ? "up" : "neutral") + "'>" + doneN + "/" + state.habits.list.length + "</span><div class='spacer'></div><button class='btn ghost sm' data-action='go-mod' data-arg='habits'>All " + I("chev", 12) + "</button></div>" + rows + "</div>";
+      cards += '<div class="card" data-accent="habits"><div class="card-head">' + I("habit", 16) + "<h3>Habits today</h3><span class='pill " + (doneN >= state.habits.list.length ? "up" : "neutral") + "'>" + doneN + "/" + state.habits.list.length + "</span><div class='spacer'></div><button class='btn ghost sm' data-action='go-mod' data-arg='habits'>All " + I("chev", 12) + "</button></div>" + rows + "</div>";
     }
     if (en.goals && state.goals.length) {
-      const top = [...state.goals].sort((a, b) => (num(b.current) / (num(b.target) || 1)) - (num(a.current) / (num(a.target) || 1))).slice(0, 3);
-      cards += '<div class="card"><div class="card-head">' + I("goal", 16) + "<h3>Goals</h3><div class='spacer'></div><button class='btn ghost sm' data-action='go-mod' data-arg='goals'>All " + I("chev", 12) + "</button></div>" +
-        top.map((g) => { const p = g.target ? clamp((num(g.current) / num(g.target)) * 100, 0, 100) : 0;
+      const top = [...state.goals].sort((a, b) => (goalCurrent(b) / (num(b.target) || 1)) - (goalCurrent(a) / (num(a.target) || 1))).slice(0, 3);
+      cards += '<div class="card" data-accent="goals"><div class="card-head">' + I("goal", 16) + "<h3>Goals</h3><div class='spacer'></div><button class='btn ghost sm' data-action='go-mod' data-arg='goals'>All " + I("chev", 12) + "</button></div>" +
+        top.map((g) => { const p = g.target ? clamp((goalCurrent(g) / num(g.target)) * 100, 0, 100) : 0;
           return '<div style="margin-bottom:10px"><div style="display:flex; justify-content:space-between; font-size:13px; margin-bottom:4px;"><span style="color:var(--text-2)">' + esc(g.name) + '</span><span class="tnum">' + p.toFixed(0) + '%</span></div><div class="bar"><span style="width:' + p + '%"></span></div></div>'; }).join("") + "</div>";
     }
     // subscriptions due strip
@@ -2467,7 +2823,7 @@
       const rd = state.settings.reminderDays ?? 7;
       const due = state.subscriptions.filter((s) => { const d = daysUntil(s.next); return d != null && d >= 0 && d <= rd; });
       if (due.length) {
-        cards += '<div class="card"><div class="card-head">' + I("repeat", 16) + '<h3>Renewing soon</h3></div>' +
+        cards += '<div class="card" data-accent="money"><div class="card-head">' + I("repeat", 16) + '<h3>Renewing soon</h3></div>' +
           due.map((s) => '<div class="listrow"><span class="name"><b>' + esc(s.name) + "</b></span><span class='hint'>in " + daysUntil(s.next) + "d</span><span class='tnum' style='font-weight:650'>" + money(s.amount) + "</span></div>").join("") + "</div>";
       }
     }
@@ -2479,18 +2835,55 @@
         '<button class="btn ghost sm" data-action="lock-nudge-dismiss">Not now</button></div>';
     }
     const offMods = MODULES.filter((m) => m.key !== "home" && !en[m.key]);
+    // ---- Today strip: every module's "today" merged chronologically ----
+    const t0 = todayISO();
+    const todayChips = [];
+    if (en.calendar) state.calendar.events.filter((e) => e.date === t0).sort((a, b) => (a.startMin ?? -1) - (b.startMin ?? -1)).slice(0, 6).forEach((e) => {
+      if (isShift(e)) todayChips.push('<span class="chip" data-accent="money">💼 ' + (e.startMin != null ? esc(fmtMin(e.startMin)) + " " : "") + esc(e.title.slice(0, 22)) + (state.income.shiftWage > 0 ? ' <b style="color:var(--mod-ink)">' + (priv() ? sym() + "––" : esc(moneyTxt(shiftPay(e)))) + "</b>" : "") + "</span>");
+      else if (isGym(e)) todayChips.push('<button class="chip" data-accent="fitness" data-action="go-mod" data-arg="fitness">' + (e.startMin != null ? esc(fmtMin(e.startMin)) + " " : "") + "🏋️ " + esc(e.title.slice(0, 22)) + "</button>");
+      else todayChips.push('<span class="chip" data-accent="calendar">' + (e.startMin != null ? esc(fmtMin(e.startMin)) + " " : "") + esc(e.title.slice(0, 26)) + "</span>");
+    });
+    if (en.food) plannedMealsFor(t0).slice(0, 3).forEach((p, i) => {
+      todayChips.push('<button class="chip" data-accent="food" data-action="plan-log" data-id="' + esc(t0) + "|" + i + '">🍽️ ' + esc(p.slot) + ": " + esc(p.name.slice(0, 22)) + ' <b style="color:var(--mod-ink)">log</b></button>');
+    });
+    if (en.money) {
+      const dueToday = state.subscriptions.filter((s2) => s2.next === t0);
+      dueToday.forEach((s2) => todayChips.push('<button class="chip" data-accent="money" data-action="go-sub" data-arg="money:subs">🔁 ' + esc(s2.name) + " renews <b style='color:var(--mod-ink)'>" + (priv() ? sym() + "––" : esc(moneyTxt(s2.amount))) + "</b></button>"));
+      state.deployment.items.filter((i) => i.date === t0 && num(i.deployed) < num(i.target)).forEach((i) => todayChips.push('<button class="chip" data-accent="money" data-action="go-sub" data-arg="money:plan">🎯 ' + esc(i.label.slice(0, 26)) + " due</button>"));
+    }
+    if (en.habits && state.habits.list.length) {
+      const left = state.habits.list.filter((h) => !(state.habits.log[t0] || []).includes(h.id)).length;
+      if (left > 0) todayChips.push('<button class="chip" data-accent="habits" data-action="go-mod" data-arg="habits">✅ ' + left + " habit" + (left === 1 ? "" : "s") + " left</button>");
+    }
+    const todayStrip = todayChips.length ? '<div class="card" data-accent="home" style="padding:12px 14px; margin-bottom:14px;"><div class="card-head" style="margin-bottom:9px;"><h3 style="font-size:13.5px">Today</h3></div><div style="display:flex; gap:7px; flex-wrap:wrap;">' + todayChips.join("") + "</div></div>" : "";
+    // ---- Week in Review (last complete Mon-Sun) ----
+    const wr = weekReview();
+    const wrTiles = [];
+    if (wr.any) {
+      if (wr.moneyDelta !== null) wrTiles.push('<button class="tile" data-accent="money" data-action="go-sub" data-arg="money:overview" style="text-align:left; cursor:pointer; border:1px solid var(--border); font-family:inherit;"><div class="t-label">Net worth</div><div class="t-val" style="font-size:19px; color:' + (wr.moneyDelta >= 0 ? "var(--good)" : "var(--bad)") + '">' + (wr.moneyDelta >= 0 ? "+" : "-") + (priv() ? sym() + MASK : esc(moneyTxt(Math.abs(wr.moneyDelta)).replace(/^-/, ""))) + "</div></button>");
+      if (wr.earned !== null && wr.shiftCount) wrTiles.push('<button class="tile" data-accent="money" data-action="go-sub" data-arg="money:income" style="text-align:left; cursor:pointer; border:1px solid var(--border); font-family:inherit;"><div class="t-label">Earned</div><div class="t-val" style="font-size:19px">' + money(wr.earned) + '</div><div class="t-sub">' + wr.shiftCount + " shifts</div></button>");
+      wrTiles.push('<button class="tile" data-accent="fitness" data-action="go-mod" data-arg="fitness" style="text-align:left; cursor:pointer; border:1px solid var(--border); font-family:inherit;"><div class="t-label">Workouts</div><div class="t-val" style="font-size:19px">' + wr.woDays + '<span style="font-size:12px; color:var(--muted)">/' + (state.settings.workoutGoal || 4) + " days</span></div></button>");
+      if (wr.habitPct !== null) wrTiles.push('<button class="tile" data-accent="habits" data-action="go-mod" data-arg="habits" style="text-align:left; cursor:pointer; border:1px solid var(--border); font-family:inherit;"><div class="t-label">Habits</div><div class="t-val" style="font-size:19px">' + wr.habitPct + "%</div></button>");
+      if (wr.mealDays) wrTiles.push('<button class="tile" data-accent="food" data-action="go-mod" data-arg="food" style="text-align:left; cursor:pointer; border:1px solid var(--border); font-family:inherit;"><div class="t-label">Meals logged</div><div class="t-val" style="font-size:19px">' + wr.mealDays + '<span style="font-size:12px; color:var(--muted)">/7 days</span></div></button>');
+    }
+    const weekCard = wrTiles.length >= 2 ? '<div class="card" style="margin-bottom:14px;"><div class="card-head" style="margin-bottom:10px;"><h3 style="font-size:13.5px">Last week in review</h3><span class="hint">' + esc(fmtShort(wr.wb.a)) + " – " + esc(fmtShort(wr.wb.b)) + '</span></div><div class="tiles" style="margin:0; grid-template-columns:repeat(auto-fit, minmax(120px, 1fr));">' + wrTiles.join("") + "</div></div>" : "";
     view.innerHTML =
       '<div style="margin:6px 2px 16px;"><div style="font-size:24px; font-weight:720; letter-spacing:-0.02em;">' + greet + "</div><div class='hint'>" + esc(today) + "</div></div>" +
+      '<div class="card" style="padding:10px 12px; margin-bottom:14px; display:flex; gap:9px; align-items:center;">' + I("spark", 16) +
+      '<input id="qaInput" placeholder="Quick add — “2 eggs and toast” · “legs 45” · “buy chicken, rice” · “VOO 530”" autocomplete="off" style="border:none; background:transparent; padding:6px 2px; font-size:14.5px;">' +
+      '<span class="kbd" title="Press / anywhere">/</span></div>' +
+      '<div id="qaPreview" style="margin:-6px 2px 12px; display:none;"></div>' +
+      todayStrip + weekCard +
       (state.settings.modules.calendar && countdowns().length ?
         '<div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:14px;">' + countdowns().map((e) => {
           const du = daysUntil(e.date);
-          return '<span class="chip" style="cursor:default">' + esc(e.title.slice(0, 34)) + ' <b style="color:var(--accent)">' + (du === 1 ? "tomorrow" : "in " + du + "d") + "</b></span>";
+          return '<span class="chip" data-accent="calendar" style="cursor:default">' + esc(e.title.slice(0, 34)) + ' <b style="color:var(--mod-ink)">' + (du === 1 ? "tomorrow" : "in " + du + "d") + "</b></span>";
         }).join("") + "</div>" : "") +
       (state.welcomed ? "" :
         '<div class="banner">' + I("spark", 17) + "<span><b>Welcome to your Life Dashboard.</b> Everything lives in this one private file — money, food, fitness, habits, goals. Start with a money check-in, or hide modules you don’t need in Settings.</span>" +
         '<span class="spacer"></span><button class="btn sm" data-action="welcome-done">Got it</button></div>') +
       lockNudge +
-      '<div class="grid cols-2">' + cards + "</div>" +
+      '<div class="grid cols-2 home-grid">' + cards + "</div>" +
       (offMods.length ? '<div style="margin-top:16px; display:flex; gap:8px; align-items:center; flex-wrap:wrap;"><span class="hint">More modules:</span>' +
         offMods.map((m) => '<button class="chip" data-action="mod-enable" data-arg="' + m.key + '">' + I(m.icon, 13) + " Enable " + m.label + "</button>").join("") + "</div>" : "");
   }
@@ -2517,6 +2910,9 @@
       '<input type="number" min="0" data-action="set-mac" data-arg="p" value="' + st.macros.p + '" style="max-width:62px" aria-label="Protein">' +
       '<input type="number" min="0" data-action="set-mac" data-arg="c" value="' + st.macros.c + '" style="max-width:62px" aria-label="Carbs">' +
       '<input type="number" min="0" data-action="set-mac" data-arg="f" value="' + st.macros.f + '" style="max-width:62px" aria-label="Fat"></div></div>' +
+      '<div class="setrow"><span class="lbl"><b>Training-day bonus</b><span class="hint">extra calories / protein added to targets on days you log a workout</span></span>' +
+      '<div style="display:flex; gap:6px;"><input type="number" min="0" data-action="set-mac" data-arg="bumpCal" value="' + num(st.macros.bumpCal) + '" style="max-width:76px" aria-label="Bonus calories">' +
+      '<input type="number" min="0" data-action="set-mac" data-arg="bumpP" value="' + num(st.macros.bumpP) + '" style="max-width:62px" aria-label="Bonus protein"></div></div>' +
       "</div>" +
       '<div class="card"><div class="card-head">' + I("home", 16) + '<h3>Modules</h3><span class="hint">Show only what you use — nothing is deleted when hidden.</span></div>' + modRows + "</div>" +
       '<div class="card"><div class="card-head">' + I("shield", 17) + "<h3>Security & privacy</h3></div>" +
@@ -2572,6 +2968,7 @@
     state.accounts.forEach((a) => { snap.accounts[a.id] = num(a.balance); });
     state.snapshots = state.snapshots.filter((s) => s.date !== t);
     state.snapshots.push(snap);
+    autoTickHabits(t);
     save(); render();
     if (prev) {
       const d = snap.value - prev.value;
@@ -2662,6 +3059,7 @@
           id: uid(), date: nav.foodDate, slot: $("mealSlot").value, name: ($("mealName").value || "Meal").slice(0, 80),
           cal: totals.cal, p: totals.p, c: totals.c, f: totals.f, desc: $("mealDesc").value.slice(0, 200),
         });
+        autoTickHabits(nav.foodDate);
         save(); render();
         toast("Logged: " + totals.cal + " cal · " + totals.p + "g protein");
       },
@@ -2966,6 +3364,7 @@
     if (act === "gym-logit") {
       const e = state.calendar.events.filter((x) => x.date === id && isGym(x)).pop();
       state.fitness.workouts.push({ id: uid(), date: id, type: "Gym", min: e && e.durMin ? e.durMin : 60, notes: e ? e.title : "" });
+      autoTickHabits(id);
       save(); render(); toast("Workout logged from your calendar 💪");
       return;
     }
@@ -3071,14 +3470,35 @@
           { key: "p", type: "number", ph: "P", default: 0 }, { key: "c", type: "number", ph: "C", default: 0 }, { key: "f", type: "number", ph: "F", default: 0 }] },
       ], {}, (v) => {
         state.food.meals.push({ id: uid(), date: nav.foodDate, slot: v.slot, name: (v.name || "Meal").slice(0, 80), cal: Math.max(0, num(v.cal)), p: Math.max(0, num(v.p)), c: Math.max(0, num(v.c)), f: Math.max(0, num(v.f)) });
+        autoTickHabits(nav.foodDate);
         save(); render();
       }, { icon: "food", saveLabel: "Log it" });
       return;
     }
     if (act === "meal-del") { state.food.meals = state.food.meals.filter((m) => m.id !== id); save(); render(); return; }
+    if (act === "plan-log") {
+      const [pd, pi] = String(id).split("|");
+      const planned = plannedMealsFor(pd)[+pi];
+      if (!planned) { render(); return; }
+      const mac = resolvePlannedMacros(planned.name);
+      if (!mac.ok) {
+        // unknown meal — open the describe modal prefilled so one modal finishes the job
+        nav.foodDate = pd;
+        openDescribeMeal();
+        const de = $("mealDesc"); if (de) { de.value = planned.name; de.dispatchEvent(new Event("input")); }
+        const se = $("mealSlot"); if (se) se.value = planned.slot;
+        return;
+      }
+      state.food.meals.push({ id: uid(), date: pd, slot: planned.slot, name: planned.name.slice(0, 80), cal: mac.cal, p: mac.p, c: mac.c, f: mac.f });
+      autoTickHabits(pd);
+      save(); render();
+      toast("Logged planned " + planned.slot.toLowerCase() + " · " + Math.round(mac.cal) + " cal");
+      return;
+    }
     if (act === "meal-quick") {
       const l = state.food.library.find((x) => x.id === id); if (!l) return;
       state.food.meals.push({ id: uid(), date: nav.mod === "food" ? nav.foodDate : todayISO(), slot: "Snack", name: l.name, cal: l.cal, p: l.p, c: l.c, f: l.f });
+      autoTickHabits(nav.mod === "food" ? nav.foodDate : todayISO());
       save(); render(); toast(l.name + " logged");
       return;
     }
@@ -3106,7 +3526,7 @@
     }
     if (act === "cf-del") { state.food.customFoods = state.food.customFoods.filter((cf) => cf.id !== id); save(); render(); return; }
     if (act === "lib-del") { const l = state.food.library.find((x) => x.id === id); if (!l) return; openConfirm("Remove from library?", '"' + l.name + '" and its saved macros will be removed.', "Remove", () => { state.food.library = state.food.library.filter((x) => x.id !== id); save(); render(); }); return; }
-    if (act === "groc-toggle") { const g = state.food.groceries.find((x) => x.id === id); if (g) { g.done = !g.done; save(); render(); } return; }
+    if (act === "groc-toggle") { const g = state.food.groceries.find((x) => x.id === id); if (g) { g.done = !g.done; autoTickHabits(todayISO()); save(); render(); } return; }
     if (act === "groc-del") { state.food.groceries = state.food.groceries.filter((g) => g.id !== id); save(); render(); return; }
     if (act === "groc-clear") { state.food.groceries = state.food.groceries.filter((g) => !g.done); save(); render(); return; }
     if (act === "prep-add") {
@@ -3132,6 +3552,7 @@
       ], {}, (v) => {
         if (!parseDate(v.date)) { toast("Pick a date", true); return false; }
         state.fitness.workouts.push({ id: uid(), date: v.date, type: v.type, min: Math.max(0, Math.round(num(v.min))), notes: String(v.notes || "").slice(0, 300) });
+        autoTickHabits(v.date);
         save(); render(); toast("Workout logged 💪");
       }, { icon: "fitness", saveLabel: "Log it" });
       return;
@@ -3143,9 +3564,10 @@
       openModal("Add habit", [
         { key: "name", label: "Habit", ph: "e.g. Drink 3L water" },
         { key: "emoji", label: "Emoji (optional)", default: "✅" },
+        { key: "autoKey", label: "Auto-complete when…", type: "select", default: "", options: [{ value: "", label: "I check it manually" }].concat(Object.keys(AUTO_HABIT_LABELS).map((k) => ({ value: k, label: AUTO_HABIT_LABELS[k] }))) },
       ], {}, (v) => {
         if (!v.name) return false;
-        state.habits.list.push({ id: uid(), name: String(v.name).slice(0, 60), emoji: String(v.emoji || "✅").slice(0, 4) });
+        state.habits.list.push({ id: uid(), name: String(v.name).slice(0, 60), emoji: String(v.emoji || "✅").slice(0, 4), autoKey: AUTO_HABIT_LABELS[v.autoKey] ? v.autoKey : "" });
         save(); render();
       }, { icon: "habit" });
       return;
@@ -3165,15 +3587,21 @@
     if (act === "goal-add" || act === "goal-edit") {
       const g = act === "goal-edit" ? state.goals.find((x) => x.id === id) : null;
       if (act === "goal-edit" && !g) return;
+      const srcOpts = [{ value: "", label: "Manual — I update it myself" }, { value: "networth", label: "Auto: Net worth" }, { value: "portfolio", label: "Auto: Portfolio value" }]
+        .concat(state.accounts.filter((a) => !a.liability).map((a) => ({ value: "account:" + a.id, label: "Auto: " + a.name + " balance" })))
+        .concat([{ value: "workouts_week", label: "Auto: Workout days this week" }, { value: "workouts_month", label: "Auto: Workout days this month" }])
+        .concat(state.habits.list.map((h) => ({ value: "habit:" + h.id, label: "Auto: " + h.name + " streak" })));
       openModal(g ? "Edit goal" : "Add goal", [
         { key: "name", label: "Goal", ph: "e.g. Emergency fund" },
         { key: "target", label: "Target", type: "number", default: 100 },
-        { key: "current", label: "Current progress", type: "number", default: 0 },
+        { key: "source", label: "Progress tracking", type: "select", options: srcOpts, default: "" },
+        { key: "current", label: "Current progress (manual tracking only)", type: "number", default: 0 },
         { key: "unit", label: "Unit (optional)", ph: "$, miles, pages…" },
         { key: "due", label: "Due date (optional)", type: "date" },
       ], g || {}, (v) => {
-        if (g) Object.assign(g, { name: (v.name || "Goal").slice(0, 80), target: num(v.target), current: num(v.current), unit: String(v.unit || "").slice(0, 20), due: parseDate(v.due) ? v.due : null });
-        else state.goals.push({ id: uid(), name: (v.name || "Goal").slice(0, 80), target: num(v.target), current: num(v.current), unit: String(v.unit || "").slice(0, 20), due: parseDate(v.due) ? v.due : null });
+        const data = { name: (v.name || "Goal").slice(0, 80), target: num(v.target), current: num(v.current), unit: String(v.unit || "").slice(0, 20), source: String(v.source || "").slice(0, 40), due: parseDate(v.due) ? v.due : null };
+        if (g) Object.assign(g, data);
+        else state.goals.push(Object.assign({ id: uid() }, data));
         save(); render();
       }, { icon: "goal" });
       return;
@@ -3254,6 +3682,38 @@
     state.food.groceries.push({ id: uid(), name: name.slice(0, 80), cat: $("grocCat").value.trim().slice(0, 40), done: false });
     save(); render();
     const ni = $("grocName"); if (ni) ni.focus();
+  });
+
+  // quick-add bar: live preview + Enter commit
+  let qaCurrent = null;
+  view.addEventListener("input", (e) => {
+    if (e.target.id !== "qaInput") return;
+    const pv = $("qaPreview"); if (!pv) return;
+    qaCurrent = parseQuickAdd(e.target.value);
+    if (!qaCurrent) { pv.style.display = "none"; pv.innerHTML = ""; return; }
+    pv.style.display = "";
+    pv.innerHTML = '<span class="src" data-accent="' + qaCurrent.accent + '" style="text-transform:none; letter-spacing:0; font-size:12.5px;">' + I(qaCurrent.icon, 12) + " " + esc(qaCurrent.preview) + (qaCurrent.commit ? " — press Enter" : "") + "</span>";
+  });
+  view.addEventListener("keydown", (e) => {
+    if (e.target.id !== "qaInput") return;
+    if (e.key === "Escape") { e.target.value = ""; const pv = $("qaPreview"); if (pv) { pv.style.display = "none"; } qaCurrent = null; return; }
+    if (e.key !== "Enter") return;
+    e.preventDefault();
+    const r = qaCurrent || parseQuickAdd(e.target.value);
+    if (!r || !r.commit) return;
+    const msg = r.commit();
+    qaCurrent = null;
+    save(); render();
+    if (msg) toast(msg);
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key !== "/" || mb.classList.contains("open")) return;
+    const t = e.target;
+    if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.tagName === "SELECT" || t.isContentEditable)) return;
+    if (!state) return;
+    e.preventDefault();
+    if (nav.mod !== "home") { nav.mod = "home"; render(); }
+    const qi = $("qaInput"); if (qi) qi.focus();
   });
 
   // inline balance edits
