@@ -3,7 +3,7 @@
 ## Delivery naming
 - The canonical file in this repo is always `index.html`.
 - Every build delivered to the user (file attachment) must be named `indexN.html`, where N increments by 1 each delivery. The user tracks versions by filename.
-- Current: the user has `index6.html`. The next delivered build is `index7.html`, then `index8.html`, and so on.
+- Current: the user has `index8.html`. The next delivered build is `index9.html`, and so on.
 
 ## Project facts
 - Single self-contained offline HTML app ("Life Dashboard"): Money (net worth, accounts, stocks, income/forecast, allocation, plan, subscriptions), Calendar (.ics import), Food (parser + prep generator), Fitness, Habits, Goals, Settings.

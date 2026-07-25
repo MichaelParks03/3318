@@ -558,9 +558,9 @@
       subscriptions: [],
       food: { meals: [], library: [], groceries: [], prep: {}, customFoods: [] },
       stocks: { holdings: [], linkAccountId: "", history: [] },
-      income: { sources: [], shiftKeyword: "shift, work", shiftWage: 0, shiftHours: 8, spendEst: 0 },
+      income: { sources: [], shiftKeyword: "shift, work", shiftWage: 0, shiftHours: 8, spendEst: 0, taxState: "TX", filing: "single", taxOn: true },
       calendar: { events: [], imported: null, sourceName: "" },
-      fitness: { workouts: [] },
+      fitness: { workouts: [], gymKeyword: "gym, workout, lift", dismissed: [] },
       habits: { list: [], log: {} },
       goals: [],
     };
@@ -711,6 +711,9 @@
       s.income.shiftWage = Math.max(0, num(inc.shiftWage));
       s.income.shiftHours = clamp(num(inc.shiftHours) || 8, 0.5, 24);
       s.income.spendEst = Math.max(0, num(inc.spendEst));
+      s.income.taxState = (typeof inc.taxState === "string" && STATE_TAX[inc.taxState.toUpperCase()] !== undefined) ? inc.taxState.toUpperCase() : "TX";
+      s.income.filing = inc.filing === "married" ? "married" : "single";
+      s.income.taxOn = inc.taxOn == null ? true : !!inc.taxOn;
     }
     // calendar
     if (o.calendar && typeof o.calendar === "object") {
@@ -724,6 +727,10 @@
       s.calendar.sourceName = clean(c.sourceName || "", 60);
     }
     // fitness
+    if (o.fitness && typeof o.fitness === "object") {
+      s.fitness.gymKeyword = clean(o.fitness.gymKeyword == null ? "gym, workout, lift" : o.fitness.gymKeyword, 120) || "gym, workout, lift";
+      if (Array.isArray(o.fitness.dismissed)) s.fitness.dismissed = o.fitness.dismissed.filter((d) => parseDate(d)).map((d) => String(d).slice(0, 10)).slice(-30);
+    }
     if (o.fitness && typeof o.fitness === "object" && Array.isArray(o.fitness.workouts)) {
       s.fitness.workouts = o.fitness.workouts.filter((w) => { const ok = w && parseDate(w.date); if (!ok) migrate.dropped++; return ok; }).map((w) => ({
         id: clean(w.id || uid(), 40) || uid(), date: String(w.date).slice(0, 10),
@@ -1422,6 +1429,71 @@
   }
 
 
+  // ================= Tax estimation (offline, all states) =================
+  // Rough planning estimates for W-2 wages (2025-law figures). Number = flat rate on
+  // taxable income; array = progressive single-filer brackets [floor, rate]; 0 = no wage tax.
+  const FED_STD = { single: 15750, married: 31500 };
+  const FED_BRACKETS = {
+    single: [[0, .10], [11925, .12], [48475, .22], [103350, .24], [197300, .32], [250525, .35], [626350, .37]],
+    married: [[0, .10], [23850, .12], [96950, .22], [206700, .24], [394600, .32], [501050, .35], [751600, .37]],
+  };
+  const SS_RATE = .062, SS_CAP = 176100, MED_RATE = .0145;
+  const STATE_TAX = {
+    AK: 0, FL: 0, NV: 0, NH: 0, SD: 0, TN: 0, TX: 0, WA: 0, WY: 0,
+    AZ: .025, CO: .044, GA: .0539, ID: .05695, IL: .0495, IN: .03, IA: .038, KY: .04,
+    MA: .05, MI: .0425, MS: .044, NC: .0425, PA: .0307, UT: .0455,
+    AL: [[0, .02], [500, .04], [3000, .05]],
+    AR: [[0, .02], [4500, .039]],
+    CA: [[0, .01], [10756, .02], [25499, .04], [40245, .06], [55866, .08], [70606, .093], [360659, .103], [432787, .113], [721314, .123]],
+    CT: [[0, .02], [10000, .045], [50000, .055], [100000, .06], [200000, .065], [250000, .069], [500000, .0699]],
+    DC: [[0, .04], [10000, .06], [40000, .065], [60000, .085], [250000, .0925], [500000, .0975], [1000000, .1075]],
+    DE: [[2000, .022], [5000, .039], [10000, .048], [20000, .052], [25000, .0555], [60000, .066]],
+    HI: [[0, .014], [9600, .032], [19200, .055], [28800, .064], [38400, .068], [48000, .072], [72000, .076], [96000, .079], [300000, .0825]],
+    KS: [[0, .052], [23000, .0558]],
+    LA: [[0, .03]],
+    MD: [[0, .02], [1000, .03], [2000, .04], [3000, .0475], [100000, .05], [125000, .0525], [150000, .055], [250000, .0575]],
+    ME: [[0, .058], [26800, .0675], [63450, .0715]],
+    MN: [[0, .0535], [32570, .068], [106990, .0785], [198630, .0985]],
+    MO: [[1313, .02], [2626, .025], [3939, .03], [5252, .035], [6565, .04], [7878, .045], [9191, .047]],
+    MT: [[0, .047], [21100, .059]],
+    ND: [[0, 0], [48475, .0195], [244825, .025]],
+    NE: [[0, .0246], [4030, .0351], [24120, .0501], [38870, .052]],
+    NJ: [[0, .014], [20000, .0175], [35000, .035], [40000, .05525], [75000, .0637], [500000, .0897], [1000000, .1075]],
+    NM: [[0, .015], [5500, .032], [16500, .043], [33500, .047], [66500, .049], [210000, .059]],
+    NY: [[0, .04], [8500, .045], [11700, .0525], [13900, .055], [80650, .06], [215400, .0685], [1077550, .0965]],
+    OH: [[26050, .0275], [100000, .035]],
+    OK: [[0, .0025], [1000, .0075], [2500, .0175], [3750, .0275], [4900, .0375], [7200, .0475]],
+    OR: [[0, .0475], [4400, .0675], [11050, .0875], [125000, .099]],
+    RI: [[0, .0375], [79900, .0475], [181650, .0599]],
+    SC: [[0, 0], [3560, .03], [17830, .062]],
+    VA: [[0, .02], [3000, .03], [5000, .05], [17000, .0575]],
+    VT: [[0, .0335], [47900, .066], [116000, .076], [242000, .0875]],
+    WI: [[0, .035], [14320, .044], [28640, .053], [315310, .0765]],
+    WV: [[0, .0222], [10000, .0296], [25000, .0333], [40000, .0444], [60000, .0482]],
+  };
+  const STATE_NAMES = { AL: "Alabama", AK: "Alaska", AZ: "Arizona", AR: "Arkansas", CA: "California", CO: "Colorado", CT: "Connecticut", DE: "Delaware", DC: "Washington DC", FL: "Florida", GA: "Georgia", HI: "Hawaii", ID: "Idaho", IL: "Illinois", IN: "Indiana", IA: "Iowa", KS: "Kansas", KY: "Kentucky", LA: "Louisiana", ME: "Maine", MD: "Maryland", MA: "Massachusetts", MI: "Michigan", MN: "Minnesota", MS: "Mississippi", MO: "Missouri", MT: "Montana", NE: "Nebraska", NV: "Nevada", NH: "New Hampshire", NJ: "New Jersey", NM: "New Mexico", NY: "New York", NC: "North Carolina", ND: "North Dakota", OH: "Ohio", OK: "Oklahoma", OR: "Oregon", PA: "Pennsylvania", RI: "Rhode Island", SC: "South Carolina", SD: "South Dakota", TN: "Tennessee", TX: "Texas", UT: "Utah", VT: "Vermont", VA: "Virginia", WA: "Washington", WV: "West Virginia", WI: "Wisconsin", WY: "Wyoming" };
+  function progressiveTax(brackets, taxable, doubleForMarried) {
+    if (taxable <= 0) return 0;
+    let tax = 0;
+    for (let i = 0; i < brackets.length; i++) {
+      const floor = brackets[i][0] * (doubleForMarried ? 2 : 1);
+      const ceil = i + 1 < brackets.length ? brackets[i + 1][0] * (doubleForMarried ? 2 : 1) : Infinity;
+      if (taxable <= floor) break;
+      tax += (Math.min(taxable, ceil) - floor) * brackets[i][1];
+    }
+    return tax;
+  }
+  function estimateTaxes(annualGross) {
+    const filing = state.income.filing === "married" ? "married" : "single";
+    const taxable = Math.max(0, annualGross - FED_STD[filing]);
+    const fed = progressiveTax(FED_BRACKETS[filing], taxable, false);
+    const fica = SS_RATE * Math.min(annualGross, SS_CAP) + MED_RATE * annualGross;
+    const st = STATE_TAX[state.income.taxState] ?? 0;
+    const stateTax = typeof st === "number" ? st * taxable : progressiveTax(st, taxable, filing === "married");
+    const total = fed + fica + stateTax;
+    return { fed, fica, stateTax, total, effective: annualGross > 0 ? total / annualGross : 0 };
+  }
+
   // ================= Calendar (.ics import, offline) =================
   function parseICSDate(v) {
     const m = /^(\d{4})(\d{2})(\d{2})(?:T(\d{2})(\d{2})(\d{2})?(Z)?)?/.exec(String(v).trim());
@@ -1554,6 +1626,78 @@
     const cal = state.income.shiftWage > 0 ? sh.reduce((s, e) => s + shiftPay(e), 0) * (30.44 / 30) : 0;
     return { manual, cal, total: manual + cal, shiftCount: sh.length };
   }
+  function gymRegex() {
+    const parts = String(state.fitness.gymKeyword || "").split(",").map((s) => s.trim()).filter(Boolean).map((s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+    return parts.length ? new RegExp("(" + parts.join("|") + ")", "i") : null;
+  }
+  const isGym = (ev) => { const re = gymRegex(); return !!(re && re.test(ev.title)) && !isShift(ev); };
+  function pastGymPrompt() {
+    const t = todayISO(), a = addDaysISO(t, -3);
+    const logged = new Set(state.fitness.workouts.map((w) => w.date));
+    const dism = new Set(state.fitness.dismissed || []);
+    const nowMin = new Date().getHours() * 60 + new Date().getMinutes();
+    const done = (e) => e.date < t || e.startMin == null || (e.startMin + (e.durMin || 60)) <= nowMin;
+    const c = state.calendar.events.filter((e) => isGym(e) && e.date >= a && e.date <= t && !logged.has(e.date) && !dism.has(e.date) && done(e));
+    return c.length ? c[c.length - 1] : null;
+  }
+  function plannedVsAttended(days) {
+    const t = todayISO(), a = addDaysISO(t, -(days || 28));
+    const plannedDates = [...new Set(state.calendar.events.filter((e) => isGym(e) && e.date >= a && e.date < t).map((e) => e.date))];
+    const logged = new Set(state.fitness.workouts.map((w) => w.date));
+    return { planned: plannedDates.length, attended: plannedDates.filter((d) => logged.has(d)).length };
+  }
+  function freeSlotSuggestions() {
+    const goal = state.settings.workoutGoal || 4;
+    const wb = weekBounds(0);
+    const active = new Set(state.fitness.workouts.filter((w) => w.date >= wb.a && w.date <= wb.b).map((w) => w.date));
+    const needed = Math.max(0, goal - active.size);
+    if (!needed) return { needed: 0, slots: [] };
+    const slots = [];
+    for (let i = 0; i < 7 && slots.length < needed; i++) {
+      const d = addDaysISO(todayISO(), i);
+      if (d > wb.b || active.has(d)) continue;
+      const evs = state.calendar.events.filter((e) => e.date === d && !e.allday && e.startMin != null)
+        .map((e) => [e.startMin, e.startMin + (e.durMin || 60)]).sort((x, y) => x[0] - y[0]);
+      let best = [0, 0], cur = 360; // consider 6:00–22:00
+      for (const [s2, e2] of evs) {
+        if (s2 > cur && Math.min(s2, 1320) - cur > best[1] - best[0]) best = [cur, Math.min(s2, 1320)];
+        cur = Math.max(cur, e2);
+      }
+      if (1320 - cur > best[1] - best[0]) best = [cur, 1320];
+      if (best[1] - best[0] >= 60) slots.push({ date: d, from: best[0], to: best[1] });
+    }
+    return { needed, slots };
+  }
+  const CD_RE = /(trip|vacation|flight|exam|final|midterm|concert|festival|wedding|birthday|break|game|classes|move|graduat|holiday|anniversar|darty|formal)/i;
+  function countdowns() {
+    const t = todayISO(), b = addDaysISO(t, 60);
+    const counts = {};
+    state.calendar.events.forEach((e) => { counts[e.title] = (counts[e.title] || 0) + 1; });
+    const seen = new Set(); const out = [];
+    for (const e of state.calendar.events) {
+      if (e.date <= t || e.date > b || isShift(e) || isGym(e)) continue;
+      if (counts[e.title] > 3) continue; // recurring weekly stuff isn't a "big event"
+      if (!(e.allday || CD_RE.test(e.title))) continue;
+      if (seen.has(e.title)) continue;
+      seen.add(e.title); out.push(e);
+      if (out.length >= 4) break;
+    }
+    return out;
+  }
+  function shiftsByMonth(n) {
+    const t = todayISO();
+    const out = [];
+    for (let i = 0; i < (n || 3); i++) {
+      const mFirst = addMonthsISO(t.slice(0, 7) + "-01", i);
+      const mKey = mFirst.slice(0, 7);
+      const from = i === 0 ? t : mFirst;
+      const evs = state.calendar.events.filter((e) => e.date.slice(0, 7) === mKey && e.date >= from && isShift(e));
+      const pay = evs.reduce((s, e) => s + shiftPay(e), 0);
+      const label = parseDate(mFirst).toLocaleDateString(undefined, { month: "long" });
+      out.push({ label: i === 0 ? "Rest of " + label : label, count: evs.length, pay });
+    }
+    return out;
+  }
   const fmtMin = (m) => { if (m == null) return ""; const h = Math.floor(m / 60), mm = m % 60; const ap = h >= 12 ? "PM" : "AM"; const h12 = h % 12 === 0 ? 12 : h % 12; return h12 + (mm ? ":" + String(mm).padStart(2, "0") : "") + " " + ap; };
 
   // ================= Calendar module view =================
@@ -1605,6 +1749,7 @@
       '<button class="iconbtn" style="width:30px;height:30px" data-action="cal-month" data-arg="1">' + I("chev", 14) + "</button></span>" +
       '<button class="btn ghost sm" data-action="cal-today">Today</button><div class="spacer"></div>' +
       (imported ? '<span class="hint">' + esc(state.calendar.sourceName || "calendar") + " · imported " + esc(fmtShort(imported)) + "</span>" : "") +
+      '<button class="btn sm" data-action="cal-export-all" title="Export renewals, plan dates, goal deadlines and prep day for Google Calendar">' + I("download", 13) + ' Export my dates</button>' +
       '<button class="btn primary sm" data-action="cal-import">' + I("upload", 13) + (imported ? " Re-import" : " Import calendar (.ics)") + "</button></div>" +
       '<div class="cal-grid">' + ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((x) => '<div class="cal-dow">' + x + "</div>").join("") + cells + "</div>" +
       (imported ? "" :
@@ -1618,9 +1763,11 @@
   function moneyIncome() {
     const inc = state.income;
     const em = expectedMonthlyIncome();
+    const tax = inc.taxOn ? estimateTaxes(em.total * 12) : null;
+    const takeHome = tax ? em.total - tax.total / 12 : em.total;
     const subMo = state.subscriptions.reduce((s, x) => s + subMonthly(x), 0);
     const outflow = subMo + num(inc.spendEst);
-    const net = em.total - outflow;
+    const net = takeHome - outflow;
     const nw = netWorth();
     const goal = num(state.settings.goalNW);
     const srcRows = inc.sources.map((s) => {
@@ -1644,13 +1791,32 @@
     } else if (goal > 0 && nw < goal && net <= 0 && (em.total || outflow)) {
       etaHtml = '<div class="callout">' + I("alert", 14) + "<span>Outflow currently meets or exceeds expected income — the goal date can't be projected.</span></div>";
     }
-    return '<div class="tiles">' +
-      '<div class="tile"><div class="t-label">Expected income</div><div class="t-val" style="color:var(--good)">' + money(em.total) + '<span style="font-size:12px;color:var(--muted)">/mo</span></div><div class="t-sub">' + (em.cal > 0 ? em.shiftCount + " shifts + sources" : "from income sources") + "</div></div>" +
+    return '<div class="tiles four">' +
+      '<div class="tile"><div class="t-label">Gross income</div><div class="t-val">' + money(em.total) + '<span style="font-size:12px;color:var(--muted)">/mo</span></div><div class="t-sub">' + (em.cal > 0 ? em.shiftCount + " shifts + sources" : "from income sources") + "</div></div>" +
+      '<div class="tile"><div class="t-label">Take-home (est.)</div><div class="t-val" style="color:var(--good)">' + money(takeHome) + '<span style="font-size:12px;color:var(--muted)">/mo</span></div><div class="t-sub">' + (tax ? "after ~" + (tax.effective * 100).toFixed(1) + "% taxes" : "taxes off") + "</div></div>" +
       '<div class="tile"><div class="t-label">Expected outflow</div><div class="t-val">' + money(outflow) + '<span style="font-size:12px;color:var(--muted)">/mo</span></div><div class="t-sub">subscriptions ' + (priv() ? "" : esc(moneyTxt(subMo))) + " + est. spending</div></div>" +
       '<div class="tile"><div class="t-label">Net per month</div><div class="t-val" style="color:' + (net >= 0 ? "var(--good)" : "var(--bad)") + '">' + (net >= 0 ? "+" : "-") + (priv() ? sym() + MASK : esc(moneyTxt(Math.abs(net)).replace(/^-/, ""))) + "</div></div></div>" +
-      '<div class="card"><div class="card-head"><h3>Forecast</h3><span class="hint">simple projection: today’s net worth + net × months</span></div>' +
+      '<div class="card"><div class="card-head"><h3>Taxes</h3><span class="hint">rough W-2 estimate — actual withholding varies</span><div class="spacer"></div>' +
+      '<button class="switch ' + (inc.taxOn ? "on" : "") + '" data-action="tax-toggle" role="switch" aria-checked="' + !!inc.taxOn + '" aria-label="Estimate taxes"></button></div>' +
+      '<div class="setrow"><span class="lbl"><b>State</b><span class="hint">state income tax rules applied automatically</span></span>' +
+      '<select data-action="tax-state" style="max-width:190px">' + Object.keys(STATE_NAMES).sort((a, b) => STATE_NAMES[a] < STATE_NAMES[b] ? -1 : 1).map((k) => '<option value="' + k + '"' + (inc.taxState === k ? " selected" : "") + ">" + STATE_NAMES[k] + (typeof STATE_TAX[k] === "number" && STATE_TAX[k] === 0 ? " (no income tax)" : "") + "</option>").join("") + "</select></div>" +
+      '<div class="setrow"><span class="lbl"><b>Filing status</b></span><select data-action="tax-filing" style="max-width:150px"><option value="single"' + (inc.filing !== "married" ? " selected" : "") + '>Single</option><option value="married"' + (inc.filing === "married" ? " selected" : "") + '>Married (joint)</option></select></div>' +
+      (tax && em.total > 0 ?
+        '<div style="margin-top:10px">' +
+        '<div class="listrow"><span class="name">Federal income tax</span><span class="tnum">' + money(tax.fed / 12) + '<span class="hint">/mo</span></span></div>' +
+        '<div class="listrow"><span class="name">Social Security + Medicare (FICA)</span><span class="tnum">' + money(tax.fica / 12) + '<span class="hint">/mo</span></span></div>' +
+        '<div class="listrow"><span class="name">' + esc(STATE_NAMES[inc.taxState] || inc.taxState) + ' state tax</span><span class="tnum">' + (tax.stateTax === 0 ? '<span class="pill up">none 🎉</span>' : money(tax.stateTax / 12) + '<span class="hint">/mo</span>') + "</span></div>" +
+        '<div class="listrow" style="font-weight:680"><span class="name">Total (~' + (tax.effective * 100).toFixed(1) + '% effective)</span><span class="tnum">' + money(tax.total / 12) + '<span class="hint">/mo</span></span></div></div>'
+        : (inc.taxOn ? '<div class="hint" style="margin-top:8px">Add income above and the estimate appears here.</div>' : "")) +
+      "</div>" +
+      '<div class="card"><div class="card-head"><h3>Forecast</h3><span class="hint">take-home minus outflow, projected forward</span></div>' +
       '<div class="tiles" style="margin:0; grid-template-columns:repeat(3,1fr);">' +
-      [3, 6, 12].map((m) => '<div class="tile"><div class="t-label">In ' + m + ' months</div><div class="t-val">' + money(proj(m)) + "</div></div>").join("") + "</div>" + etaHtml + "</div>" +
+      [3, 6, 12].map((m) => '<div class="tile"><div class="t-label">In ' + m + ' months</div><div class="t-val">' + money(proj(m)) + "</div></div>").join("") + "</div>" + etaHtml +
+      (inc.shiftWage > 0 && state.calendar.events.length ? (() => {
+        const byM = shiftsByMonth(3).filter((m) => m.count > 0);
+        return byM.length ? '<div class="card-head" style="margin-top:14px"><h3 style="font-size:14px">Scheduled shift income</h3><span class="hint">from the shifts actually on your calendar — refreshes on re-import</span></div>' +
+          byM.map((m) => '<div class="listrow"><span class="name">' + esc(m.label) + ' <span class="hint">' + m.count + " shift" + (m.count === 1 ? "" : "s") + "</span></span><span class='tnum' style='font-weight:650'>" + money(m.pay) + "</span></div>").join("") : "";
+      })() : "") + "</div>" +
       '<div class="card"><div class="card-head"><h3>Income sources</h3><span class="hint">salary, side gigs, anything recurring</span><div class="spacer"></div>' +
       '<button class="btn primary sm" data-action="inc-add">' + I("plus", 13) + " Add source</button></div>" +
       (srcRows || '<div class="empty"><div class="big">💵</div><div>Add what you earn — hourly, salary, or per shift.</div><button class="btn primary sm" data-action="inc-add">' + I("plus", 13) + " Add income source</button></div>") + "</div>" +
@@ -2158,13 +2324,22 @@
       '<div><div style="font-size:var(--fs-stat); font-weight:720;">' + daysThisWeek + ' <span style="font-size:14px; color:var(--muted); font-weight:500">of ' + goal + " days</span></div>" +
       '<div class="hint">avg ' + (last4 / 4).toFixed(1) + "/wk over last 4 weeks</div>" +
       (streak > 0 ? '<div class="streak" style="margin-top:4px">' + I("flame", 13) + " " + streak + "-week streak</div>" : "") + "</div></div></div>" +
-      '<div class="card"><div class="card-head"><h3>Totals</h3></div><div class="tiles" style="margin:0; grid-template-columns:repeat(2,1fr);">' +
+      '<div class="card"><div class="card-head"><h3>Totals</h3></div><div class="tiles" style="margin:0; grid-template-columns:repeat(3,1fr);">' +
       '<div class="tile"><div class="t-label">Workouts</div><div class="t-val">' + ws.length + "</div></div>" +
       '<div class="tile"><div class="t-label">Minutes</div><div class="t-val">' + ws.reduce((s, w) => s + (w.min || 0), 0).toLocaleString() + "</div></div>" +
+      (() => { const pa = plannedVsAttended(28); return pa.planned ? '<div class="tile"><div class="t-label">Showed up (4 wk)</div><div class="t-val">' + Math.round((pa.attended / pa.planned) * 100) + '%</div><div class="t-sub">' + pa.attended + " of " + pa.planned + " planned</div></div>" : ""; })() +
       "</div></div></div>" +
+      (() => {
+        const fs2 = freeSlotSuggestions();
+        if (!state.calendar.events.length || !fs2.needed) return "";
+        const rows = fs2.slots.map((s2) => '<div class="listrow"><span class="hint" style="min-width:64px">' + esc(fmtShort(s2.date)) + '</span><span class="name">free ' + fmtMin(s2.from) + "–" + fmtMin(s2.to) + '</span><button class="btn sm" data-action="wo-add">' + I("plus", 12) + " Plan / log</button></div>").join("");
+        return '<div class="card"><div class="card-head"><h3>Time to train this week</h3><span class="hint">' + fs2.needed + " more day" + (fs2.needed === 1 ? "" : "s") + " to hit your goal — biggest calendar gaps:</span></div>" +
+          (rows || '<div class="hint">This week looks packed — no 1h+ gaps found between 6 AM and 10 PM.</div>') + "</div>";
+      })() +
       '<div class="card"><div class="card-head"><h3>Last 16 weeks</h3><span class="hint">Mon–Sun columns; darker = longer sessions.</span></div>' + heatmap(byDate, 16) + "</div>" +
       '<div class="card"><div class="card-head"><h3>Recent workouts</h3></div>' +
-      (recent || '<div class="empty"><div class="big">💪</div><div>Log your first workout — takes 5 seconds.</div><button class="btn primary sm" data-action="wo-add">' + I("plus", 13) + " Log workout</button></div>") + "</div>";
+      (recent || '<div class="empty"><div class="big">💪</div><div>Log your first workout — takes 5 seconds.</div><button class="btn primary sm" data-action="wo-add">' + I("plus", 13) + " Log workout</button></div>") + "</div>" +
+      (state.calendar.events.length ? '<div class="card"><div class="setrow" style="border:none; padding:4px 2px;"><span class="lbl"><b>Gym keywords</b><span class="hint">calendar events matching these count as planned workouts</span></span><input data-action="fit-kw" value="' + esc(state.fitness.gymKeyword) + '" style="max-width:220px"></div></div>' : "");
   }
 
   // ================= HABITS module =================
@@ -2254,10 +2429,15 @@
     if (en.fitness) {
       const goal = state.settings.workoutGoal || 4;
       const dtw = new Set(workoutsInWeek(0).map((w) => w.date)).size;
+      const gp = state.settings.modules.calendar ? pastGymPrompt() : null;
       cards += '<div class="card"><div class="card-head">' + I("fitness", 16) + "<h3>Fitness</h3><div class='spacer'></div><button class='btn ghost sm' data-action='go-mod' data-arg='fitness'>Open " + I("chev", 12) + "</button></div>" +
         '<div style="display:flex; gap:14px; align-items:center;">' + ring(clamp((dtw / goal) * 100, 0, 100), dtw >= goal ? "var(--good-vivid)" : "var(--accent)", 58) +
         "<div><b>" + dtw + " of " + goal + "</b> days this week<div class='hint'>keep the streak alive</div></div>" +
-        '<span class="spacer" style="margin-left:auto"></span><button class="btn primary sm" data-action="wo-add">' + I("plus", 13) + " Log</button></div></div>";
+        '<span class="spacer" style="margin-left:auto"></span><button class="btn primary sm" data-action="wo-add">' + I("plus", 13) + " Log</button></div>" +
+        (gp ? '<div class="banner" style="margin:12px 0 0; padding:9px 12px;">' + I("fitness", 15) + "<span><b>" + esc(gp.title) + "</b> " + (gp.date === todayISO() ? "today" : esc(fmtShort(gp.date))) + " — did you make it?</span>" +
+          '<span class="spacer"></span><button class="btn primary sm" data-action="gym-logit" data-id="' + esc(gp.date) + '">' + I("check", 13) + ' Log it</button>' +
+          '<button class="btn ghost sm" data-action="gym-dismiss" data-id="' + esc(gp.date) + '">' + I("x", 13) + "</button></div>" : "") +
+        "</div>";
     }
     if (en.habits && state.habits.list.length) {
       const t = todayISO(); const done = state.habits.log[t] || [];
@@ -2293,6 +2473,11 @@
     const offMods = MODULES.filter((m) => m.key !== "home" && !en[m.key]);
     view.innerHTML =
       '<div style="margin:6px 2px 16px;"><div style="font-size:24px; font-weight:720; letter-spacing:-0.02em;">' + greet + "</div><div class='hint'>" + esc(today) + "</div></div>" +
+      (state.settings.modules.calendar && countdowns().length ?
+        '<div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:14px;">' + countdowns().map((e) => {
+          const du = daysUntil(e.date);
+          return '<span class="chip" style="cursor:default">' + esc(e.title.slice(0, 34)) + ' <b style="color:var(--accent)">' + (du === 1 ? "tomorrow" : "in " + du + "d") + "</b></span>";
+        }).join("") + "</div>" : "") +
       (state.welcomed ? "" :
         '<div class="banner">' + I("spark", 17) + "<span><b>Welcome to your Life Dashboard.</b> Everything lives in this one private file — money, food, fitness, habits, goals. Start with a money check-in, or hide modules you don’t need in Settings.</span>" +
         '<span class="spacer"></span><button class="btn sm" data-action="welcome-done">Got it</button></div>') +
@@ -2603,6 +2788,33 @@
     $("lockPass").focus();
   }
 
+  function exportAllICS() {
+    const stamp = new Date().toISOString().replace(/[-:]/g, "").slice(0, 15) + "Z";
+    const rrule = { weekly: "FREQ=WEEKLY", monthly: "FREQ=MONTHLY", quarterly: "FREQ=MONTHLY;INTERVAL=3", semiannual: "FREQ=MONTHLY;INTERVAL=6", annual: "FREQ=YEARLY" };
+    const rd = state.settings.reminderDays ?? 7;
+    const out = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//LifeDashboard//EN", "CALSCALE:GREGORIAN", "X-WR-CALNAME:Life Dashboard"];
+    let n = 0;
+    const addEvent = (uidPart, dateIso, summary, desc, rr) => {
+      out.push("BEGIN:VEVENT", "UID:" + uidPart + "@lifedash", "DTSTAMP:" + stamp,
+        "DTSTART;VALUE=DATE:" + dateIso.replace(/-/g, ""),
+        ...(rr ? ["RRULE:" + rr] : []),
+        "SUMMARY:" + icsEsc(summary), "DESCRIPTION:" + icsEsc(desc || ""),
+        "BEGIN:VALARM", "TRIGGER:-P" + rd + "D", "ACTION:DISPLAY", "DESCRIPTION:" + icsEsc(summary), "END:VALARM", "END:VEVENT");
+      n++;
+    };
+    state.subscriptions.forEach((s) => { if (parseDate(s.next)) addEvent("sub" + String(s.id).replace(/[^A-Za-z0-9_-]/g, ""), s.next, "🔁 " + s.name + " renews (" + moneyRaw(s.amount, true) + ")", (s.category || "Subscription") + " renewal", rrule[s.cycle] || "FREQ=MONTHLY"); });
+    state.deployment.items.forEach((i) => { if (parseDate(i.date) && num(i.deployed) < num(i.target)) addEvent("plan" + String(i.id).replace(/[^A-Za-z0-9_-]/g, ""), i.date, "🎯 " + i.label, state.deployment.title, null); });
+    state.goals.forEach((g) => { if (parseDate(g.due)) addEvent("goal" + String(g.id).replace(/[^A-Za-z0-9_-]/g, ""), g.due, "🏁 Goal due: " + g.name, "", null); });
+    if (Object.keys(state.food.prep).some((d) => (state.food.prep[d] || []).length)) {
+      const t = new Date(); const daysToSun = (7 - t.getDay()) % 7;
+      addEvent("prepday", addDaysISO(todayISO(), daysToSun), "🍳 Meal prep day", "Cook this week's plan (see Life Dashboard → Food → Prep plan)", "FREQ=WEEKLY");
+    }
+    out.push("END:VCALENDAR");
+    if (!n) { toast("Nothing to export yet — add subscriptions, plan items, or goal dates first", true); return; }
+    download("life-dashboard-dates.ics", out.join("\r\n"), "text/calendar");
+    toast(n + " date" + (n === 1 ? "" : "s") + " exported — import into Google Calendar for phone reminders");
+  }
+
   // ================= Theme & privacy =================
   function applyTheme() {
     const t = state.settings.theme || "auto";
@@ -2711,6 +2923,18 @@
       render(); return;
     }
     if (act === "cal-today") { nav.calMonth = todayISO().slice(0, 7); render(); return; }
+    if (act === "cal-export-all") { exportAllICS(); return; }
+    if (act === "gym-logit") {
+      const e = state.calendar.events.filter((x) => x.date === id && isGym(x)).pop();
+      state.fitness.workouts.push({ id: uid(), date: id, type: "Gym", min: e && e.durMin ? e.durMin : 60, notes: e ? e.title : "" });
+      save(); render(); toast("Workout logged from your calendar 💪");
+      return;
+    }
+    if (act === "gym-dismiss") {
+      state.fitness.dismissed = (state.fitness.dismissed || []).concat(id).slice(-30);
+      save(); render();
+      return;
+    }
     if (act === "cal-import") {
       const inp = document.createElement("input"); inp.type = "file"; inp.accept = ".ics,text/calendar"; inp.multiple = true;
       inp.onchange = () => {
@@ -2739,6 +2963,7 @@
     }
 
     // income
+    if (act === "tax-toggle") { state.income.taxOn = !state.income.taxOn; save(); render(); return; }
     if (act === "inc-add" || act === "inc-edit") {
       const s = act === "inc-edit" ? state.income.sources.find((x) => x.id === id) : null;
       if (act === "inc-edit" && !s) return;
@@ -2998,6 +3223,9 @@
     else if (act === "set-wg") { state.settings.workoutGoal = clamp(Math.round(num(el.value)), 1, 14); el.value = state.settings.workoutGoal; save(); }
     else if (act === "set-mac") { const k = el.getAttribute("data-arg"); state.settings.macros[k] = Math.max(0, Math.round(num(el.value))); el.value = state.settings.macros[k]; save(); }
     else if (act === "inc-kw") { state.income.shiftKeyword = String(el.value).slice(0, 120) || "shift"; save(); render(); }
+    else if (act === "fit-kw") { state.fitness.gymKeyword = String(el.value).slice(0, 120) || "gym"; save(); render(); }
+    else if (act === "tax-state") { state.income.taxState = STATE_TAX[el.value] !== undefined ? el.value : "TX"; save(); render(); }
+    else if (act === "tax-filing") { state.income.filing = el.value === "married" ? "married" : "single"; save(); render(); }
     else if (act === "inc-wage") { state.income.shiftWage = Math.max(0, num(el.value)); el.value = state.income.shiftWage; save(); render(); }
     else if (act === "inc-hrs") { state.income.shiftHours = clamp(num(el.value) || 8, 0.5, 24); el.value = state.income.shiftHours; save(); render(); }
     else if (act === "inc-spend") { state.income.spendEst = Math.max(0, num(el.value)); el.value = state.income.spendEst; save(); render(); }
