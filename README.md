@@ -1,36 +1,33 @@
-# Money Management Dashboard
+# Life Dashboard
 
-A private, offline, **single-file** dashboard for managing your money by hand — net worth, account balances, asset allocation, a deployment plan, and subscriptions. Manual weekly entry means **no Plaid, no linked accounts, and no monthly fees**.
+One private, **offline, single-file** dashboard for every part of your life — money, food & macros, fitness, habits, and goals. Open `index.html` in any browser; no install, no account, no fees, and **zero network requests**.
 
-Built to replace paid tools like Monarch or Copilot with something you own and control.
+## Modules
 
-## Features
+- **💰 Money** — net worth over time (weekly check-in flow with per-account history), accounts across your banks/brokerages, allocation vs. three fund targets with exact rebalance amounts, a capital-deployment plan tracker, and a subscription tracker with renewal highlighting + calendar (`.ics`) reminders.
+- **🍽 Food** — daily meal log with calorie & macro meters vs. your targets, a saved-meal library for one-tap logging, a grocery checklist, and a weekly prep planner.
+- **💪 Fitness** — 5-second workout logging, a weekly goal ring, streaks, and a 16-week activity heatmap.
+- **✅ Habits** — daily checklist with streaks and 7-day history dots.
+- **🎯 Goals** — anything with a number: target, progress bar, due date.
+- **🏠 Home** — one glance at everything: net worth + check-in nudge, today's macros, this week's workouts, today's habits, upcoming renewals.
 
-- **Net worth over time** — save a weekly balance snapshot and watch it chart your growth.
-- **Accounts** — track balances across your banks and brokerages (Chase, VIO, Climate First, Fidelity, …), including credit cards and loans as liabilities.
-- **Allocation** — see your actual split vs. three target funds, with the exact dollars to add or trim to rebalance.
-- **October (deployment) plan** — track a capital-deployment plan item-by-item with progress bars.
-- **Subscriptions** — every recurring charge, normalized to monthly/annual totals, with renewal highlighting and a **calendar (`.ics`) export** so reminders land in your real calendar.
-- **Light / dark mode** and a clean, responsive layout.
+Hide any module you don't use in **Settings → Modules** — the nav only shows what you keep.
+
+## Security & privacy
+
+- **Fully offline by design** — a strict Content-Security-Policy blocks all network traffic; the app makes zero requests.
+- **Optional app lock** — set a passcode in Settings → Security and your data is encrypted at rest (AES-256-GCM, PBKDF2-derived key). Without the passcode — or a JSON backup — the data is unrecoverable, so remember it.
+- **Privacy blur** — one click hides every dollar amount (hover to peek), for screen-sharing.
+- Data lives only in your browser's local storage and in backups you export yourself.
+- Note: when opened as a local file, other local HTML files opened in the same browser can share that storage — enable the app lock for true at-rest protection, or serve the file from a dedicated browser profile.
 
 ## Getting started
 
-1. Download or clone this repo.
-2. Open **`index.html`** in any web browser (just double-click it). No install, no server, no sign-in.
-3. On the **Accounts** tab, enter your current balances.
-4. On **Overview**, click **Save weekly snapshot** each week — that's what builds your growth chart.
-5. On **Allocation**, rename the three funds to your real targets and set each target %.
-6. On **Subscriptions**, add your recurring charges and click **Export reminders (.ics)**.
-
-## Privacy & backups
-
-All data is stored **locally in your browser** (`localStorage`) — nothing is ever uploaded anywhere. The app makes no network requests.
-
-Because the data lives in one browser on one device, back it up regularly:
-
-- **Data → Export** saves everything to a JSON file.
-- **Data → Import** restores it, or moves it to another browser or computer.
+1. Download or clone this repo and open **`index.html`** (double-click).
+2. **Money → Accounts**: enter your balances, then hit **Weekly check-in** — one guided pass that updates every balance and snapshots your net worth. Repeat weekly; the chart builds itself.
+3. **Settings**: set your macro targets, workout goal, net worth goal, and toggle modules.
+4. **Back up** from Settings → Data (JSON export/import, plus a net-worth CSV for spreadsheets). Browser storage can be cleared by the browser — export regularly.
 
 ## Tech
 
-Plain HTML, CSS, and JavaScript in a single self-contained file — no dependencies, no build step, works fully offline.
+Plain HTML/CSS/JS in one self-contained file. No dependencies, no build step, works from `file://` fully offline. Light & dark themes, mobile-friendly layout, accessible validated chart palette.
