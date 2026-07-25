@@ -220,6 +220,7 @@
   .hero { padding: 22px 20px 6px; }
   .hero .eyebrow { font-size: var(--fs-eyebrow); text-transform: uppercase; letter-spacing: .09em; color: var(--muted); font-weight: 650; }
   .hero .big { font-size: var(--fs-hero); font-weight: 780; letter-spacing: -0.03em; line-height: 1.05; margin: 4px 0 6px; }
+  .money .cents { font-size: 55%; color: var(--muted); font-weight: 650; }
   .hero .heroline { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 
   /* ================= Pills & chips ================= */
@@ -731,12 +732,25 @@
 
   // ================= Derived =================
   const sym = () => state.settings.symbol || "$";
-  function money(n, dec) {
+  // All money displays show cents; only chart-axis labels (shortMoney) stay compact.
+  function money(n) {
     const v = num(n);
-    const txt = sym() + Math.abs(v).toLocaleString(undefined, { minimumFractionDigits: dec ? 2 : 0, maximumFractionDigits: dec ? 2 : 0 });
+    const txt = sym() + Math.abs(v).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     return '<span class="money">' + esc(v < 0 ? "-" + txt : txt) + "</span>";
   }
-  const moneyTxt = (n, dec) => { const v = num(n); const t = sym() + Math.abs(v).toLocaleString(undefined, { minimumFractionDigits: dec ? 2 : 0, maximumFractionDigits: dec ? 2 : 0 }); return v < 0 ? "-" + t : t; };
+  const moneyTxt = (n) => { const v = num(n); const t = sym() + Math.abs(v).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }); return v < 0 ? "-" + t : t; };
+  // Hero variant: cents rendered small and muted (locale-aware split)
+  function heroMoney(n) {
+    const v = num(n);
+    const parts = new Intl.NumberFormat(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }).formatToParts(Math.abs(v));
+    let whole = "", frac = "";
+    let inFrac = false;
+    for (const p of parts) {
+      if (p.type === "decimal" || p.type === "fraction") { inFrac = true; frac += p.value; }
+      else if (!inFrac) whole += p.value;
+    }
+    return '<span class="money">' + esc((v < 0 ? "-" : "") + sym() + whole) + '<span class="cents">' + esc(frac) + "</span></span>";
+  }
   const assetsTotal = () => state.accounts.filter((a) => !a.liability).reduce((s, a) => s + num(a.balance), 0);
   const liabTotal = () => state.accounts.filter((a) => a.liability).reduce((s, a) => s + num(a.balance), 0);
   const netWorth = () => assetsTotal() - liabTotal();
@@ -1125,8 +1139,8 @@
       const recent = snaps.slice(-13);
       const days = (parseDate(recent[recent.length - 1].date) - parseDate(recent[0].date)) / 86400000;
       if (days > 0) {
-        const perWeek = ((recent[recent.length - 1].value - recent[0].value) / days) * 7;
-        avgHtml = '<span class="hint">avg <span class="money">' + esc((perWeek >= 0 ? "+" : "-") + moneyTxt(Math.abs(perWeek))) + "</span>/wk</span>";
+        const perWeek = Math.round(((recent[recent.length - 1].value - recent[0].value) / days) * 7);
+        avgHtml = '<span class="hint">avg <span class="money">' + esc((perWeek >= 0 ? "+" : "-") + sym() + Math.abs(perWeek).toLocaleString()) + "</span>/wk</span>";
       }
     }
     const goal = num(state.settings.goalNW);
@@ -1150,7 +1164,7 @@
     return staleBanner() +
       '<div class="card hero">' +
         '<div class="eyebrow">Net worth</div>' +
-        '<div class="big">' + money(nw) + "</div>" +
+        '<div class="big">' + heroMoney(nw) + "</div>" +
         '<div class="heroline">' + deltaHtml + goalHtml + avgHtml +
           (last ? '<span class="hint">as of ' + esc(fmtShort(last.date)) + "</span>" : "") +
           '<span class="spacer" style="margin-left:auto"></span>' +
@@ -1202,14 +1216,14 @@
         '<td><div style="display:flex; align-items:center; gap:10px;">' + acctAvatar(a) + "<div><b>" + esc(a.name) + '</b><div class="hint">' + esc(a.institution || a.type) + "</div></div></div></td>" +
         "<td>" + esc(a.type) + (a.liability ? ' <span class="pill down" style="padding:0 6px">liability</span>' : "") + "</td>" +
         "<td>" + (f ? '<span class="swatch" style="background:' + f.color + '"></span>' + esc(f.name) : '<span class="hint">—</span>') + "</td>" +
-        '<td class="num"><input class="bal money" type="text" inputmode="decimal" value="' + esc(String(num(a.balance))) + '" data-action="bal" data-id="' + esc(a.id) + '" aria-label="Balance for ' + esc(a.name) + '"></td>' +
+        '<td class="num"><input class="bal money" type="text" inputmode="decimal" value="' + esc(num(a.balance).toFixed(2)) + '" data-action="bal" data-id="' + esc(a.id) + '" aria-label="Balance for ' + esc(a.name) + '"></td>' +
         '<td class="hint">' + (a.updated ? esc(fmtShort(a.updated)) : "—") + "</td>" +
         '<td class="num"><button class="btn sm ghost" data-action="acct-edit" data-id="' + esc(a.id) + '" title="Edit">' + I("pencil", 13) + '</button><button class="btn sm ghost danger" data-action="acct-del" data-id="' + esc(a.id) + '" title="Delete">' + I("trash", 13) + "</button></td></tr>";
     }).join("");
     const cards = state.accounts.map((a) =>
       '<div class="acct-card"><div class="row1">' + acctAvatar(a) + '<div style="flex:1; min-width:0"><b>' + esc(a.name) + '</b><div class="hint">' + esc(a.type) + (a.liability ? " · liability" : "") + '</div></div>' +
       '<button class="btn sm ghost" data-action="acct-edit" data-id="' + esc(a.id) + '">' + I("pencil", 13) + "</button></div>" +
-      '<input class="bal money" type="text" inputmode="decimal" value="' + esc(String(num(a.balance))) + '" data-action="bal" data-id="' + esc(a.id) + '" aria-label="Balance for ' + esc(a.name) + '"></div>'
+      '<input class="bal money" type="text" inputmode="decimal" value="' + esc(num(a.balance).toFixed(2)) + '" data-action="bal" data-id="' + esc(a.id) + '" aria-label="Balance for ' + esc(a.name) + '"></div>'
     ).join("");
     return '<div class="card">' +
       '<div class="card-head"><h3>Accounts</h3><span class="hint">Tap a balance to edit — or use the check-in for the weekly pass.</span><div class="spacer"></div>' +
@@ -1298,8 +1312,8 @@
         else due = '<span class="hint">in ' + du + "d</span>";
       }
       return '<tr class="' + (soon ? "due-soon" : "") + '"><td><b>' + esc(s.name) + '</b><div class="hint">' + esc(s.category || "") + "</div></td>" +
-        '<td class="num">' + money(s.amount, true) + "</td><td>" + esc(CYCLE_LABEL[s.cycle] || "") + "</td>" +
-        '<td class="num">' + money(subMonthly(s), true) + "</td>" +
+        '<td class="num">' + money(s.amount) + "</td><td>" + esc(CYCLE_LABEL[s.cycle] || "") + "</td>" +
+        '<td class="num">' + money(subMonthly(s)) + "</td>" +
         "<td>" + esc(fmtDate(s.next)) + " " + due + "</td>" +
         '<td class="num"><button class="btn sm ghost" data-action="sub-edit" data-id="' + esc(s.id) + '">' + I("pencil", 13) + '</button><button class="btn sm ghost danger" data-action="sub-del" data-id="' + esc(s.id) + '">' + I("trash", 13) + "</button></td></tr>";
     }).join("");
@@ -1307,7 +1321,7 @@
     list.forEach((s) => { const c = s.category || "Uncategorized"; cats[c] = (cats[c] || 0) + subMonthly(s); });
     const catItems = Object.keys(cats).map((k) => ({ label: k, value: cats[k] })).sort((a, b) => b.value - a.value);
     return '<div class="tiles">' +
-      '<div class="tile"><div class="t-label">Monthly</div><div class="t-val">' + money(monthly, true) + "</div></div>" +
+      '<div class="tile"><div class="t-label">Monthly</div><div class="t-val">' + money(monthly) + "</div></div>" +
       '<div class="tile"><div class="t-label">Annual</div><div class="t-val">' + money(monthly * 12) + "</div></div>" +
       '<div class="tile"><div class="t-label">Due next 30 days</div><div class="t-val">' + money(due30Total) + '</div><div class="t-sub">' + due30.length + " renewal" + (due30.length === 1 ? "" : "s") + "</div></div></div>" +
       '<div class="card"><div class="card-head"><h3>Recurring charges</h3><span class="hint">Amber rows renew within ' + rd + ' days.</span><div class="spacer"></div>' +
@@ -1316,7 +1330,7 @@
       (rows ? '<div class="table-wrap"><table><thead><tr><th>Name</th><th class="num">Amount</th><th>Cycle</th><th class="num">Per month</th><th>Next renewal</th><th></th></tr></thead><tbody>' + rows + "</tbody></table></div>"
         : '<div class="empty"><div class="big">🔁</div><div>Track every recurring charge so renewals never surprise you.</div><button class="btn primary sm" data-action="sub-add">' + I("plus", 13) + " Add subscription</button></div>") +
       "</div>" +
-      (catItems.length ? '<div class="card"><div class="card-head"><h3>Monthly cost by category</h3></div>' + hBars(catItems, (v) => money(v, true)) + "</div>" : "");
+      (catItems.length ? '<div class="card"><div class="card-head"><h3>Monthly cost by category</h3></div>' + hBars(catItems, (v) => money(v)) + "</div>" : "");
   }
 
   // ================= FOOD module =================
@@ -1523,7 +1537,7 @@
       if (last && prev) { const d = last.value - prev.value; delta = '<span class="pill ' + (d >= 0 ? "up" : "down") + '">' + (d >= 0 ? "▲" : "▼") + " " + esc(moneyTxt(Math.abs(d))) + "</span>"; }
       const age = lastSnapAgeDays();
       cards += '<div class="card"><div class="card-head">' + I("wallet", 16) + "<h3>Money</h3><div class='spacer'></div><button class='btn ghost sm' data-action='go-mod' data-arg='money'>Open " + I("chev", 12) + "</button></div>" +
-        '<div style="font-size:30px; font-weight:760; letter-spacing:-0.02em; line-height:1.1; margin-bottom:6px;">' + money(netWorth()) + "</div>" +
+        '<div style="font-size:30px; font-weight:760; letter-spacing:-0.02em; line-height:1.1; margin-bottom:6px;">' + heroMoney(netWorth()) + "</div>" +
         '<div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">' + delta +
         (age === null ? '<span class="hint">no check-ins yet</span>' : '<span class="hint">checked in ' + (age === 0 ? "today" : age + "d ago") + "</span>") +
         '<span class="spacer" style="margin-left:auto"></span><button class="btn primary sm" data-action="checkin">' + I("spark", 13) + " Check-in</button></div></div>";
@@ -1569,7 +1583,7 @@
       const due = state.subscriptions.filter((s) => { const d = daysUntil(s.next); return d != null && d >= 0 && d <= rd; });
       if (due.length) {
         cards += '<div class="card"><div class="card-head">' + I("repeat", 16) + '<h3>Renewing soon</h3></div>' +
-          due.map((s) => '<div class="listrow"><span class="name"><b>' + esc(s.name) + "</b></span><span class='hint'>in " + daysUntil(s.next) + "d</span><span class='tnum' style='font-weight:650'>" + money(s.amount, true) + "</span></div>").join("") + "</div>";
+          due.map((s) => '<div class="listrow"><span class="name"><b>' + esc(s.name) + "</b></span><span class='hint'>in " + daysUntil(s.next) + "d</span><span class='tnum' style='font-weight:650'>" + money(s.amount) + "</span></div>").join("") + "</div>";
       }
     }
     const offMods = MODULES.filter((m) => m.key !== "home" && !en[m.key]);
@@ -1634,7 +1648,7 @@
     if (!accts.length) { toast("Add an account first", true); switchMod("money"); nav.sub.money = "accounts"; render(); return; }
     const body = accts.map((a, i) =>
       '<div class="checkin-row"><span class="nm">' + acctAvatar(a) + "<span>" + esc(a.name) + (a.liability ? ' <span class="pill down" style="padding:0 5px">debt</span>' : "") + "</span></span>" +
-      '<input type="text" inputmode="decimal" data-ci="' + esc(a.id) + '" data-idx="' + i + '" value="' + esc(String(num(a.balance))) + '"></div>').join("") +
+      '<input type="text" inputmode="decimal" data-ci="' + esc(a.id) + '" data-idx="' + i + '" value="' + esc(num(a.balance).toFixed(2)) + '"></div>').join("") +
       '<div class="hint" style="margin-top:2px">' + I("info", 12) + ' Enter moves to the next account; the last Enter saves everything and snapshots today.</div>';
     openCustomModal("Weekly check-in", body, {
       icon: "spark", saveLabel: "Save & snapshot",
@@ -1646,10 +1660,11 @@
     const t = todayISO();
     $("modalBody").querySelectorAll("[data-ci]").forEach((inp) => {
       const a = state.accounts.find((x) => x.id === inp.getAttribute("data-ci"));
-      if (a) { const v = parseFloat(String(inp.value).replace(/[^0-9.\-]/g, "")); a.balance = Number.isFinite(v) ? v : a.balance; a.updated = t; }
+      if (a) { const v = parseFloat(String(inp.value).replace(/[^0-9.\-]/g, "")); a.balance = Number.isFinite(v) ? Math.round(v * 100) / 100 : a.balance; a.updated = t; }
     });
     const prev = sortedSnaps().filter((s) => s.date !== t).pop();
-    const snap = { date: t, value: netWorth(), assets: assetsTotal(), liab: liabTotal(), accounts: {} };
+    const round2 = (x) => Math.round(x * 100) / 100;
+    const snap = { date: t, value: round2(netWorth()), assets: round2(assetsTotal()), liab: round2(liabTotal()), accounts: {} };
     state.accounts.forEach((a) => { snap.accounts[a.id] = num(a.balance); });
     state.snapshots = state.snapshots.filter((s) => s.date !== t);
     state.snapshots.push(snap);
@@ -1680,7 +1695,7 @@
       out.push("BEGIN:VEVENT", "UID:" + String(s.id).replace(/[^A-Za-z0-9_-]/g, "") + "@lifedash", "DTSTAMP:" + stamp,
         "DTSTART;VALUE=DATE:" + s.next.replace(/-/g, ""),
         "RRULE:" + (rrule[s.cycle] || "FREQ=MONTHLY"),
-        "SUMMARY:" + icsEsc("Renewal — " + s.name + " (" + moneyTxt(s.amount, true) + ")"),
+        "SUMMARY:" + icsEsc("Renewal — " + s.name + " (" + moneyTxt(s.amount) + ")"),
         "DESCRIPTION:" + icsEsc((s.category || "Subscription") + " renews."),
         "BEGIN:VALARM", "TRIGGER:-P" + rd + "D", "ACTION:DISPLAY", "DESCRIPTION:" + icsEsc(s.name + " renews in " + rd + " days"), "END:VALARM", "END:VEVENT");
       n++;
@@ -2058,11 +2073,11 @@
     const el = e.target.closest('[data-action="bal"]'); if (!el) return;
     const a = state.accounts.find((x) => x.id === el.getAttribute("data-id")); if (!a) return;
     const v = parseFloat(String(el.value).replace(/[^0-9.\-]/g, ""));
-    a.balance = Number.isFinite(v) ? v : a.balance;
+    a.balance = Number.isFinite(v) ? Math.round(v * 100) / 100 : a.balance;
     a.updated = todayISO();
     save();
     // targeted DOM update — no full render, so Tab-through editing keeps focus and the flash is visible
-    el.value = String(num(a.balance));
+    el.value = num(a.balance).toFixed(2);
     const row = el.closest("tr") || el.closest(".acct-card");
     if (row) {
       const upd = row.querySelector("td.hint"); if (upd) upd.textContent = "today";
