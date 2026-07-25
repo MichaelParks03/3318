@@ -548,10 +548,10 @@
         { id: f3, name: "Fund 3", target: 33, color: FUND_COLORS[2] },
       ],
       accounts: [
-        { id: uid(), name: "Chase", institution: "Chase", type: "Checking", fundId: f1, liability: false, balance: 0, updated: null },
-        { id: uid(), name: "VIO", institution: "VIO Bank", type: "Savings", fundId: f2, liability: false, balance: 0, updated: null },
-        { id: uid(), name: "Climate First", institution: "Climate First Bank", type: "Checking", fundId: f2, liability: false, balance: 0, updated: null },
-        { id: uid(), name: "Fidelity", institution: "Fidelity", type: "Brokerage", fundId: f3, liability: false, balance: 0, updated: null },
+        { id: uid(), name: "CHK_1", institution: "", type: "Checking", fundId: f1, liability: false, balance: 0, updated: null },
+        { id: uid(), name: "SAV_1", institution: "", type: "Savings", fundId: f2, liability: false, balance: 0, updated: null },
+        { id: uid(), name: "SAV_2", institution: "", type: "Savings", fundId: f2, liability: false, balance: 0, updated: null },
+        { id: uid(), name: "BROK_1", institution: "", type: "Brokerage", fundId: f3, liability: false, balance: 0, updated: null },
       ],
       snapshots: [],
       deployment: { title: "October Deployment Plan", items: [] },
@@ -900,6 +900,7 @@
       body.appendChild(wrap);
     });
     $("modalFoot").style.display = "";
+    $("modalSave").style.display = "";
     $("modalSave").textContent = opts.saveLabel || "Save";
     $("modalSave").className = "btn primary" + (opts.danger ? " danger" : "");
     modalSave = function () {
@@ -919,6 +920,7 @@
     $("modalTitle").innerHTML = I("alert", 17) + "<span>" + esc(title) + "</span>";
     $("modalBody").innerHTML = '<div class="m-msg">' + esc(msg) + "</div>";
     $("modalFoot").style.display = "";
+    $("modalSave").style.display = "";
     $("modalSave").textContent = actionLabel || "Delete";
     $("modalSave").className = "btn primary danger";
     modalSave = function () { onYes(); closeModal(); };
@@ -932,10 +934,16 @@
     $("modalBody").innerHTML = bodyHtml;
     if (opts.onSave) {
       $("modalFoot").style.display = "";
+      $("modalSave").style.display = "";
       $("modalSave").textContent = opts.saveLabel || "Save";
       $("modalSave").className = "btn primary";
       modalSave = function () { const r = opts.onSave(); if (r !== false) closeModal(); };
-    } else { $("modalFoot").style.display = "none"; modalSave = null; }
+    } else {
+      // info-only modal: keep the footer so there's always a visible Close button
+      $("modalFoot").style.display = "";
+      $("modalSave").style.display = "none";
+      modalSave = null;
+    }
     mb.classList.add("open");
   }
   function closeModal() {
@@ -2518,14 +2526,17 @@
         '<div class="setrow"><span class="lbl"><b>App lock (passcode)</b><span class="hint">encrypts your data at rest (AES-256). Without the passcode — or a JSON backup — data is unrecoverable.</span></span>' +
         (cryptoKey ? '<button class="btn sm" data-action="lock-off">' + I("lock", 13) + " Disable lock</button>" : '<button class="btn sm" data-action="lock-on">' + I("lock", 13) + " Set passcode</button>") + "</div>"
         : '<div class="setrow"><span class="lbl"><b>App lock</b><span class="hint">not available in this browser context</span></span></div>') +
+      '<div class="setrow"><span class="lbl"><b>Anonymize account names</b><span class="hint">renames accounts to neutral aliases (CHK_1, SAV_1…) and clears institution fields, so stored data never maps a balance to a real bank. The old names are shown once for you to write down — never saved.</span></span>' +
+      '<button class="btn sm" data-action="anon-accounts">' + I("shield", 13) + " Anonymize</button></div>" +
       '<div class="callout">' + I("shield", 14) + "<span>This app makes zero network requests (enforced by a strict Content-Security-Policy). Your data exists only in this browser and in backups you export yourself. Note: when opened as a local file, other local HTML files opened in the same browser share this storage — enable the app lock for true at-rest protection.</span></div></div>" +
       '<div class="card"><div class="card-head">' + I("download", 16) + "<h3>Data</h3></div>" +
       '<div class="toolbar" style="margin-bottom:6px">' +
-      '<button class="btn primary" data-action="export">' + I("download", 14) + " Export backup (JSON)</button>" +
+      '<button class="btn primary" data-action="export">' + I("download", 14) + (cryptoKey ? " Export encrypted backup" : " Export backup (JSON)") + "</button>" +
+      (cryptoKey ? '<button class="btn ghost" data-action="export-plain">Export decrypted copy</button>' : "") +
       '<button class="btn" data-action="import">' + I("upload", 14) + " Import backup</button>" +
       '<button class="btn" data-action="csv">' + I("chart", 14) + " Net worth CSV</button>" +
       (hasBak ? '<button class="btn" data-action="restore-bak">Restore pre-import data</button>' : "") + "</div>" +
-      '<div class="hint">Export regularly — browser storage can be cleared by the browser. Backups are plain JSON' + (cryptoKey ? " (decrypted)" : "") + ".</div>" +
+      '<div class="hint">' + (cryptoKey ? "Backups export encrypted with your passcode — restoring needs that passcode. Losing both means the data is gone." : "Export regularly — browser storage can be cleared by the browser. Backups are plain JSON.") + "</div>" +
       (snapRows ? '<div class="card-head" style="margin-top:16px"><h3>Snapshot history</h3><span class="hint">delete a bad data point, then re-run check-in</span></div>' + snapRows : "") +
       "</div>" +
       '<div class="card"><div class="card-head"><h3 style="color:var(--bad)">Danger zone</h3></div>' +
@@ -2706,7 +2717,23 @@
     download("net-worth-history.csv", lines.join("\n"), "text/csv");
     toast("CSV exported");
   }
-  function exportJSON() { download("life-dashboard-" + todayISO() + ".json", JSON.stringify(state, null, 2), "application/json"); toast("Backup exported — keep it somewhere safe"); }
+  function exportJSON() {
+    if (cryptoKey) {
+      encryptState(state).then((txt) => {
+        download("life-dashboard-" + todayISO() + ".backup.json", txt, "application/json");
+        toast("Encrypted backup exported — needs your passcode to restore");
+      }).catch(() => toast("Could not encrypt the backup", true));
+    } else {
+      download("life-dashboard-" + todayISO() + ".json", JSON.stringify(state, null, 2), "application/json");
+      toast("Backup exported — keep it somewhere safe (it is not encrypted)");
+    }
+  }
+  function exportPlainJSON() {
+    openConfirm("Export a DECRYPTED backup?", "This file will contain all balances and names in plain text. Only do this to migrate somewhere that can't decrypt, and store it carefully.", "Export decrypted", () => {
+      download("life-dashboard-" + todayISO() + "-DECRYPTED.json", JSON.stringify(state, null, 2), "application/json");
+      toast("Decrypted backup exported — treat that file as sensitive");
+    });
+  }
   function importJSON() {
     const inp = document.createElement("input"); inp.type = "file"; inp.accept = "application/json,.json";
     inp.onchange = () => {
@@ -2715,10 +2742,27 @@
       r.onload = () => {
         try {
           const d = JSON.parse(r.result);
+          if (d && d.enc === 1 && d.ct) {
+            if (!subtle) { toast("This browser can't decrypt here", true); return; }
+            openModal("Encrypted backup", [{ key: "pass", label: "Passcode this backup was created with", type: "password" }], {}, (v) => {
+              if (!v.pass) return false;
+              decryptBlob(d, v.pass).then(({ obj, key, salt }) => { confirmImport(obj, { key, salt }); }).catch(() => toast("Wrong passcode for this backup", true));
+            }, { icon: "lock", saveLabel: "Decrypt" });
+            return;
+          }
           if (!d || typeof d !== "object" || (!Array.isArray(d.accounts) && !d.settings)) throw new Error("shape");
-          openConfirm("Replace all data?", "This replaces everything with the imported file. Your current data is auto-backed up first and can be restored from Settings → Data.", "Import", () => {
+          confirmImport(d);
+        } catch (err) { toast("That file isn't a valid backup", true); }
+      };
+      r.readAsText(file);
+    };
+    inp.click();
+  }
+  function confirmImport(d, lockInfo) {
+    openConfirm("Replace all data?", "This replaces everything with the imported file. Your current data is auto-backed up first and can be restored from Settings → Data.", "Import", () => {
             const doImport = () => {
               state = migrate(d);
+              if (lockInfo) { cryptoKey = lockInfo.key; lockMeta = { salt: lockInfo.salt }; applyLockBtn(); }
               applyTheme(); applyPrivacy(); save(); render();
               toast(migrate.dropped > 0 ? "Imported — " + migrate.dropped + " unreadable entr" + (migrate.dropped === 1 ? "y" : "ies") + " skipped" : "Backup imported");
             };
@@ -2729,11 +2773,6 @@
               else writeBak(bakText);
             } catch (e) { toast("Import cancelled — couldn't back up current data. Export manually first.", true); }
           });
-        } catch (err) { toast("That file isn't a valid backup", true); }
-      };
-      r.readAsText(file);
-    };
-    inp.click();
   }
 
   // ================= App lock actions =================
@@ -2851,7 +2890,7 @@
       const a = act === "acct-edit" ? state.accounts.find((x) => x.id === id) : null;
       if (act === "acct-edit" && !a) return;
       openModal(a ? "Edit account" : "Add account", [
-        { key: "name", label: "Account name" }, { key: "institution", label: "Institution", ph: "e.g. Chase" },
+        { key: "name", label: "Account name" }, { key: "institution", label: "Institution (consider leaving blank — see Security)", ph: "optional" },
         { key: "type", label: "Type", type: "select", options: ACCT_TYPES.map((t) => ({ value: t, label: t })) },
         { key: "fundId", label: "Fund bucket", type: "select", options: [{ value: "", label: "Unassigned" }].concat(state.funds.map((f) => ({ value: f.id, label: f.name }))) },
         { key: "liability", label: "", type: "checkbox", checkLabel: "Liability — subtracts from net worth (credit card, loan)" },
@@ -3147,6 +3186,29 @@
     if (act === "lock-nudge-dismiss") { state.settings.lockNudgeDismissed = true; save(); render(); return; }
     if (act === "lock-off") { disableLock(); return; }
     if (act === "export") { exportJSON(); return; }
+    if (act === "export-plain") { exportPlainJSON(); return; }
+    if (act === "anon-accounts") {
+      if (!state.accounts.length) { toast("No accounts to anonymize", true); return; }
+      openConfirm("Anonymize account names?", "Accounts get neutral aliases (CHK_1, SAV_1…) and institution fields are cleared. You'll see the mapping once — write it down somewhere outside this app.", "Anonymize", () => {
+        const PREFIX = { "Checking": "CHK", "Savings": "SAV", "Brokerage": "BROK", "Retirement": "RET", "Cash": "CASH", "HSA": "HSA", "Credit card": "CC", "Loan": "LOAN", "Other": "ACCT" };
+        const counters = {};
+        const mapping = state.accounts.map((a) => {
+          const p = PREFIX[a.type] || "ACCT";
+          counters[p] = (counters[p] || 0) + 1;
+          const alias = p + "_" + counters[p];
+          const oldLabel = a.name + (a.institution ? " (" + a.institution + ")" : "");
+          a.name = alias; a.institution = "";
+          return { alias, oldLabel };
+        });
+        save();
+        setTimeout(() => {
+          openCustomModal("Write this mapping down", '<div class="m-msg">This is shown ONCE and stored nowhere. Keep it in your password manager or on paper — never in this app or the repo.</div>' +
+            mapping.map((m) => '<div class="listrow"><span class="name"><b>' + esc(m.alias) + '</b></span><span class="hint">' + esc(m.oldLabel) + "</span></div>").join(""), { icon: "shield" });
+          render();
+        }, 60);
+      });
+      return;
+    }
     if (act === "import") { importJSON(); return; }
     if (act === "csv") { exportCSV(); return; }
     if (act === "restore-bak") {
